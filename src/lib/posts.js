@@ -14,6 +14,7 @@ import {
 import { buildDuplicateMediaRows, buildDuplicatePayload } from './postDuplicate';
 import { buildPublishJobRow } from './publishQueue';
 import { buildSavedMediaPath } from './postMedia';
+import { CANVA_CONNECTION_COLUMNS } from '@/lib/tokenSafeColumns';
 export {
   listSocialAccounts,
   setPrimarySocialAccount,
@@ -316,7 +317,7 @@ export async function getCanvaConnection() {
 
   const { data, error } = await supabase
     .from('canva_connections')
-    .select('*')
+    .select(CANVA_CONNECTION_COLUMNS)
     .eq('client_id', clientId)
     .maybeSingle();
   if (error) throw error;

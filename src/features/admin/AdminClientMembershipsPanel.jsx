@@ -431,7 +431,6 @@ export function AdminClientMembersSection({
 }
 
 export function AdminClientMembersCard({
-  organizationId,
   client,
   members,
   onUpdated,

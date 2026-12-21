@@ -5,7 +5,7 @@ import {
   getCanvaConnection,
   getOrganizationForUser,
   getServiceClient,
-  refreshCanvaToken,
+  getFreshCanvaAccessToken,
   requireUser,
 } from '../_shared/supabase.ts';
 
@@ -179,10 +179,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Canva not connected for this client' }, 400);
     }
 
-    let accessToken = connection.access_token;
-    if (new Date(connection.token_expires_at) <= new Date()) {
-      accessToken = await refreshCanvaToken(service, connection);
-    }
+    const accessToken = await getFreshCanvaAccessToken(service, connection);
 
     let downloadUrls: string[] = [];
     const proFormat = buildFormatPayload(resolvedFormat, pages, 'pro');

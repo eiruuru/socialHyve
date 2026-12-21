@@ -9,7 +9,7 @@ import {
   getCanvaConnection,
   getOrganizationForUser,
   getServiceClient,
-  refreshCanvaToken,
+  getFreshCanvaAccessToken,
   requireUser,
 } from '../_shared/supabase.ts';
 
@@ -51,10 +51,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    let accessToken = connection.access_token;
-    if (new Date(connection.token_expires_at) <= new Date()) {
-      accessToken = await refreshCanvaToken(service, connection);
-    }
+    const accessToken = await getFreshCanvaAccessToken(service, connection);
 
     const page = await listCanvaDesignPage(accessToken, continuation || null);
     await saveCachedCanvaDesigns(service, org.id, clientId, page.designs).catch(() => {});

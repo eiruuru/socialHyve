@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { getActiveClientId } from './clientContext';
+import { META_SESSION_COLUMNS, SOCIAL_ACCOUNT_COLUMNS } from '@/lib/tokenSafeColumns';
 
 function mapAssignedAccount(row) {
   const account = row.social_accounts || row;
@@ -13,7 +14,7 @@ function mapAssignedAccount(row) {
 export async function listWorkspaceMetaSessions() {
   const { data, error } = await supabase
     .from('workspace_meta_sessions')
-    .select('*')
+    .select(META_SESSION_COLUMNS)
     .order('meta_user_name', { ascending: true });
   if (error) throw error;
   return data || [];
@@ -22,7 +23,7 @@ export async function listWorkspaceMetaSessions() {
 export async function listWorkspaceMetaPages({ sessionId } = {}) {
   let pagesQuery = supabase
     .from('social_accounts')
-    .select('*')
+    .select(SOCIAL_ACCOUNT_COLUMNS)
     .order('name', { ascending: true });
 
   if (sessionId) pagesQuery = pagesQuery.eq('meta_session_id', sessionId);
@@ -83,7 +84,7 @@ export async function listSocialAccounts({ clientId } = {}) {
 
   const { data, error } = await supabase
     .from('client_social_account_assignments')
-    .select('id, is_primary, platform, social_accounts(*)')
+    .select(`id, is_primary, platform, social_accounts(${SOCIAL_ACCOUNT_COLUMNS})`)
     .eq('client_id', resolvedClientId);
 
   if (error) throw error;
@@ -124,7 +125,7 @@ export async function assignSocialAccountToClient(socialAccountId, clientId, { i
       platform: account.platform,
       is_primary: isPrimary,
     }, { onConflict: 'social_account_id' })
-    .select('id, is_primary, social_accounts(*)')
+    .select(`id, is_primary, social_accounts(${SOCIAL_ACCOUNT_COLUMNS})`)
     .single();
 
   if (error) throw error;
@@ -166,7 +167,7 @@ export async function setPrimarySocialAccount(accountId, options = {}) {
 
   const { data: assignment, error: fetchErr } = await supabase
     .from('client_social_account_assignments')
-    .select('*, social_accounts(*)')
+    .select(`*, social_accounts(${SOCIAL_ACCOUNT_COLUMNS})`)
     .eq('social_account_id', accountId)
     .maybeSingle();
   if (fetchErr) throw fetchErr;
@@ -188,7 +189,7 @@ export async function setPrimarySocialAccount(accountId, options = {}) {
     .from('client_social_account_assignments')
     .update({ is_primary: true })
     .eq('social_account_id', accountId)
-    .select('id, is_primary, social_accounts(*)')
+    .select(`id, is_primary, social_accounts(${SOCIAL_ACCOUNT_COLUMNS})`)
     .single();
   if (setErr) throw setErr;
 

@@ -82,7 +82,78 @@ export async function getCanvaConnection(
   };
 }
 
+const CANVA_EXPIRY_SKEW_MS = 2 * 60 * 1000;
+const CANVA_LOCK_WAIT_MS = 10_000;
+
+function canvaTokenIsFresh(expiresAt: unknown, skewMs = CANVA_EXPIRY_SKEW_MS) {
+  if (!expiresAt) return false;
+  const ms = new Date(expiresAt as string).getTime();
+  return Number.isFinite(ms) && ms - Date.now() > skewMs;
+}
+
+async function readCanvaConnectionRow(service: SupabaseClient, id: unknown) {
+  const { data, error } = await service
+    .from('canva_connections')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  return data as Record<string, unknown> | null;
+}
+
+/**
+ * Returns a usable Canva access token, refreshing it if it expires within two
+ * minutes. Canva refresh tokens are single-use: if two requests refresh with
+ * the same token, Canva revokes the connection. So only the request that
+ * claims the row lock refreshes; others wait for its result.
+ */
+export async function getFreshCanvaAccessToken(
+  service: SupabaseClient,
+  connection: Record<string, unknown>,
+) {
+  if (canvaTokenIsFresh(connection.token_expires_at)) {
+    return readToken(connection.access_token as string);
+  }
+  return refreshCanvaToken(service, connection);
+}
+
 export async function refreshCanvaToken(
+  service: SupabaseClient,
+  connection: Record<string, unknown>,
+  { force = false }: { force?: boolean } = {},
+) {
+  const deadline = Date.now() + CANVA_LOCK_WAIT_MS;
+
+  while (true) {
+    const latest = await readCanvaConnectionRow(service, connection.id);
+    if (!latest) throw new Error('Canva connection not found. Reconnect Canva.');
+    if (!force && canvaTokenIsFresh(latest.token_expires_at)) {
+      return readToken(latest.access_token as string);
+    }
+
+    const { data: claimed, error: claimErr } = await service
+      .rpc('claim_canva_refresh', { conn_id: latest.id, lock_seconds: 30 });
+    if (claimErr) throw claimErr;
+
+    if (claimed) {
+      try {
+        return await performCanvaRefresh(service, latest);
+      } finally {
+        await service.from('canva_connections')
+          .update({ refresh_locked_until: null })
+          .eq('id', latest.id);
+      }
+    }
+
+    if (Date.now() > deadline) {
+      throw new Error('Canva token refresh is busy. Try again in a moment.');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    force = false;
+  }
+}
+
+async function performCanvaRefresh(
   service: SupabaseClient,
   connection: Record<string, unknown>,
 ) {
@@ -102,14 +173,25 @@ export async function refreshCanvaToken(
       refresh_token: refreshToken,
     }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error_description || 'Canva token refresh failed');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = data.error_description || data.error || `Canva token refresh failed (${res.status})`;
+    // 400/401 from the token endpoint means the grant is gone; only a reconnect fixes it.
+    const dead = res.status === 400 || res.status === 401;
+    await service.from('canva_connections').update({
+      last_refresh_error: message,
+      needs_reconnect: dead,
+    }).eq('id', connection.id);
+    throw new Error(dead ? `Canva connection expired. Reconnect Canva. (${message})` : message);
+  }
 
   const expiresAt = new Date(Date.now() + (data.expires_in || 3600) * 1000).toISOString();
   await service.from('canva_connections').update({
     access_token: await writeToken(data.access_token),
     refresh_token: await writeToken(data.refresh_token || refreshToken),
     token_expires_at: expiresAt,
+    last_refresh_error: null,
+    needs_reconnect: false,
   }).eq('id', connection.id);
 
   return data.access_token as string;

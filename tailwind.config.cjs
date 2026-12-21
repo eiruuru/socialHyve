@@ -1,13 +1,15 @@
 /** @type {import('tailwindcss').Config} */
+const hivePalette = require('./hive-palette.cjs');
+
 module.exports = {
   darkMode: ['class'],
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Baloo 2"', 'system-ui', 'sans-serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'monospace'],
+        display: ['Outfit', 'system-ui', 'sans-serif'],
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -24,6 +26,7 @@ module.exports = {
         'hyve-lg': 'var(--shadow-lg)',
       },
       colors: {
+        ...hivePalette,
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

@@ -62,7 +62,7 @@ function SidebarLink({ to, label, icon: Icon, highlight = false, onNavigate, col
           highlight
             ? cn(
                 'mb-1 bg-honey text-white shadow-hyve-sm',
-                isActive ? 'ring-2 ring-honey-light/60' : 'hover:bg-honey-dark',
+                isActive ? 'ring-2 ring-honey-light/60' : 'hover:bg-amber-600',
               )
             : isActive
               ? 'bg-sidebar-accent text-white'

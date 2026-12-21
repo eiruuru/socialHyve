@@ -9,11 +9,11 @@ export function Logo({ variant = 'light', className, showMark = true }) {
       {showMark && <HexMark variant={isDark ? 'dark' : 'default'} size={34} />}
       <span
         className={cn(
-          'font-display text-xl font-bold',
+          'font-display text-xl font-bold tracking-tight',
           isDark ? 'text-white' : 'text-ink'
         )}
       >
-        social<span className={isDark ? 'text-honey' : 'text-honey-dark'}>Hyve</span>
+        socialhyve<span className="text-honey">.</span>
       </span>
     </div>
   );

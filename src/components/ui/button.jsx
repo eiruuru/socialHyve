@@ -7,7 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'rounded-full border-2 border-transparent bg-primary text-primary-foreground hover:bg-honey-dark',
+        default: 'rounded-full border-2 border-transparent bg-primary text-primary-foreground hover:bg-amber-600',
         secondary: 'rounded-full border-2 border-transparent bg-secondary text-secondary-foreground hover:bg-neutral-200',
         outline: 'rounded-full border-2 border-ink bg-transparent text-ink hover:bg-neutral-100',
         ghost: 'rounded-full border-none bg-transparent text-ink hover:bg-neutral-100',

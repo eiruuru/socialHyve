@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,14 +7,14 @@
 @layer base {
   :root {
     /* Brand palette */
-    --honey: #F6A600;
-    --honey-dark: #C97F00;
-    --honey-light: #FFE8B0;
-    --amber-bright: #FFC72C;
-    --ink: #14110C;
-    --ink-soft: #221D14;
-    --paper: #FFFBF3;
-    --paper-alt: #F6F3EA;
+    --honey: #F8C025;
+    --honey-dark: #8A5C00;
+    --honey-light: #FEF0C7;
+    --amber-bright: #F8C025;
+    --ink: #231F20;
+    --ink-soft: #2E292A;
+    --paper: #FFF8F0;
+    --paper-alt: #F6EEE3;
 
     /* Warm neutrals */
     --n-50: #FBFAF7;
@@ -28,15 +28,17 @@
     --n-800: #241F13;
 
     /* Status colors */
-    --s-draft: #8A8578;
-    --s-pending: #F6A600;
-    --s-approved: #2E9E5C;
-    --s-changes: #E0524F;
-    --s-scheduled: #5B6EE8;
-    --s-published: #1D6B44;
+    --s-draft: #8A7D6C;
+    --s-pending: #E5AA0F;
+    --s-approved: #2F7D4F;
+    --s-changes: #D9533F;
+    --s-scheduled: #2C5A71;
+    --s-published: #1F5A38;
 
     /* Platform */
     --fb: #1877F2;
+    --coral: #D9533F;
+    --teal: #2C5A71;
 
     /* Radius */
     --r-sm: 8px;
@@ -50,29 +52,29 @@
     --shadow-lg: 0 20px 48px rgba(20, 17, 12, 0.14);
 
     /* shadcn mappings — paper bg, honey primary, ink text on primary */
-    --background: 40 100% 98%;
-    --foreground: 40 20% 7%;
+    --background: 32 100% 97%;
+    --foreground: 345 6% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 40 20% 7%;
-    --primary: 40 100% 48%;
-    --primary-foreground: 40 20% 7%;
+    --card-foreground: 345 6% 13%;
+    --primary: 44 94% 56%;
+    --primary-foreground: 345 6% 13%;
     --secondary: 43 24% 94%;
-    --secondary-foreground: 40 20% 7%;
+    --secondary-foreground: 345 6% 13%;
     --muted: 43 24% 94%;
-    --muted-foreground: 40 12% 42%;
+    --muted-foreground: 33 16% 36%;
     --accent: 43 24% 94%;
-    --accent-foreground: 40 20% 7%;
-    --destructive: 1 72% 59%;
+    --accent-foreground: 345 6% 13%;
+    --destructive: 5 62% 43%;
     --destructive-foreground: 0 0% 98%;
-    --border: 43 20% 87%;
-    --input: 43 20% 87%;
-    --ring: 40 100% 48%;
+    --border: 34 42% 86%;
+    --input: 34 42% 86%;
+    --ring: 44 94% 56%;
     --radius: 0.875rem;
-    --sidebar-background: 40 20% 7%;
+    --sidebar-background: 345 6% 13%;
     --sidebar-foreground: 43 24% 94%;
-    --sidebar-primary: 40 100% 48%;
-    --sidebar-accent: 40 15% 14%;
-    --sidebar-border: 40 10% 18%;
+    --sidebar-primary: 44 94% 56%;
+    --sidebar-accent: 345 5% 19%;
+    --sidebar-border: 345 5% 22%;
   }
 
   * {
@@ -81,14 +83,15 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Manrope', system-ui, sans-serif;
+    font-size: 15px;
     line-height: 1.55;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-family: 'Outfit', system-ui, sans-serif;
     font-weight: 700;
-    letter-spacing: 0.2px;
+    letter-spacing: -0.015em;
   }
 
   button,

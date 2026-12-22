@@ -17,7 +17,7 @@ function IconToggle({ active, onClick, title, description, children }) {
         aria-label={title}
         className={cn(
           'inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors',
-          active ? 'bg-honey text-white' : 'text-muted-foreground hover:bg-neutral-200 hover:text-ink'
+          active ? 'bg-honey text-ink' : 'text-muted-foreground hover:bg-neutral-200 hover:text-ink'
         )}
       >
         {children}

@@ -136,7 +136,6 @@ export default function ConnectedAccountsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Settings</p>
         <h2 className="font-display text-2xl font-bold">Social Links</h2>
         <p className="text-muted-foreground">
           Assign Facebook Pages and Instagram accounts to {activeClient?.name || 'this client'}.

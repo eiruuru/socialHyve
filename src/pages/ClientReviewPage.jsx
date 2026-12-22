@@ -5,7 +5,7 @@ import { useDocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
 import { listPosts, updateApprovalStatus, addPostComment, listPostActivity } from '@/lib/posts';
 import { getEffectivePublishStatus, isApprovedNotQueued } from '@/lib/publishStatus';
-import { PostActivityCard } from '@/features/posts/PostActivityCard';
+import { PostActivity } from '@/features/posts/PostActivity';
 import { notifyWorkflowEvent, getPostAuthorUserIds } from '@/lib/profile';
 import { PlatformPreviewTabs } from '@/features/posts/previews/PlatformPreviewTabs';
 import { normalizeMediaList } from '@/features/posts/previews/mediaUtils';
@@ -127,7 +127,6 @@ export default function ClientReviewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Client portal</p>
         <h2 className="font-display text-2xl font-bold">Review posts</h2>
         <p className="text-muted-foreground">Approve content, then queue approved posts for publishing</p>
       </div>
@@ -185,7 +184,7 @@ export default function ClientReviewPage() {
                         </div>
                       </CardContent>
                     </Card>
-                    <PostActivityCard activity={approvalActivity} />
+                    <PostActivity activity={approvalActivity} />
                     <Card>
                       <CardContent className="pt-6">
                         <CommentThread postId={approvalSelected.id} teamView={false} readOnly={false} />
@@ -248,7 +247,7 @@ export default function ClientReviewPage() {
                         />
                       </CardContent>
                     </Card>
-                    <PostActivityCard activity={scheduleActivity} />
+                    <PostActivity activity={scheduleActivity} />
                   </div>
                   <div>
                     <PlatformPreviewTabs

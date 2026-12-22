@@ -63,6 +63,16 @@ export async function listPosts(filters = {}) {
   return data;
 }
 
+/** Every post this person can see, across all clients. Access rules in the database decide which. */
+export async function listAllPosts() {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('*, post_media(*), post_targets(*)')
+    .order('scheduled_at', { ascending: true, nullsFirst: false });
+  if (error) throw error;
+  return data;
+}
+
 export async function getPost(id) {
   const { data, error } = await supabase
     .from('posts')
@@ -108,6 +118,19 @@ export async function deleteStorageObjects(storagePaths) {
   if (error) throw error;
 }
 
+/** Copies of a post share its files, so a file goes only when no other post uses it. */
+export async function deleteUnusedStorage(storagePaths) {
+  const paths = [...new Set(storagePaths.filter(Boolean))];
+  if (!paths.length) return;
+  const stillUsed = new Set();
+  for (const column of ['storage_path', 'preview_storage_path', 'original_storage_path']) {
+    const { data, error } = await supabase.from('post_media').select(column).in(column, paths);
+    if (error) throw error;
+    data.forEach((row) => stillUsed.add(row[column]));
+  }
+  await deleteStorageObjects(paths.filter((path) => !stillUsed.has(path)));
+}
+
 export async function deletePost(id) {
   const post = await getPost(id);
 
@@ -132,16 +155,16 @@ export async function deletePost(id) {
     },
   });
 
-  await deleteStorageObjects(
+  const { error } = await supabase.from('posts').delete().eq('id', id);
+  if (error) throw error;
+
+  await deleteUnusedStorage(
     (mediaRows || []).flatMap((row) => [
       row.storage_path,
       row.preview_storage_path,
       row.original_storage_path,
     ]),
   );
-
-  const { error } = await supabase.from('posts').delete().eq('id', id);
-  if (error) throw error;
 }
 
 export { buildDuplicatePayload, buildDuplicateMediaRows } from './postDuplicate';

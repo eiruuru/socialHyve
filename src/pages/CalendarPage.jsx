@@ -1,90 +1,147 @@
+import { addMonths, addWeeks, endOfWeek, format, isValid, parse, startOfWeek } from 'date-fns';
+import { ChevronDown, ChevronLeft, ChevronRight, PenLine, Plus, Upload } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useDocumentMeta } from '@/components/DocumentMeta';
+import { EmptyHiveState } from '@/components/EmptyHiveState';
+import { AppPage, BandTabs, PageBand } from '@/components/shell/AppPage';
+import { Menu, menuItemClass } from '@/components/shell/Menu';
+import { Button } from '@/components/ui/button';
+import { ContentCalendar } from '@/features/calendar/ContentCalendar';
+import { useClient } from '@/lib/clientContext';
+import { canSchedulePosts } from '@/lib/clientRoles';
+import { DEVICE_TIERS, useDeviceTier } from '@/lib/deviceTier';
+import { useMembership } from '@/lib/membershipContext';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
 import { listPosts } from '@/lib/posts';
-import { useClient } from '@/lib/clientContext';
-import { useMembership } from '@/lib/membershipContext';
-import { canSchedulePosts } from '@/lib/clientRoles';
+import { useAllPosts } from '@/lib/useAllPosts';
 import { useLivePosts } from '@/lib/useLivePosts';
-import { ContentCalendar } from '@/features/calendar/ContentCalendar';
-import { EmptyHiveState } from '@/components/EmptyHiveState';
-import { Button } from '@/components/ui/button';
+
+const VIEWS = [
+  { id: 'month', label: 'Month' },
+  { id: 'week', label: 'Week' },
+  { id: 'list', label: 'List' },
+];
+
+function parseDate(params) {
+  const day = params.get('day');
+  const month = params.get('month');
+  const parsed = day ? parse(day, 'yyyy-MM-dd', new Date()) : month ? parse(`${month}-01`, 'yyyy-MM-dd', new Date()) : null;
+  if (!parsed || !isValid(parsed)) return new Date();
+  // Landing on the current month should show the current week, not the first one.
+  const now = new Date();
+  return !day && format(parsed, 'yyyy-MM') === format(now, 'yyyy-MM') ? now : parsed;
+}
+
+function periodTitle(view, date) {
+  if (view !== 'week') return format(date, 'MMMM yyyy');
+  const start = startOfWeek(date, { weekStartsOn: 1 });
+  const end = endOfWeek(date, { weekStartsOn: 1 });
+  return `${format(start, 'd MMM')} to ${format(end, 'd MMM')}`;
+}
+
+function AddMenu() {
+  return (
+    <Menu
+      align="right"
+      label="Add posts"
+      trigger={(props) => (
+        <Button {...props}><Plus className="h-4 w-4" aria-hidden /> Add <ChevronDown className="h-4 w-4" aria-hidden /></Button>
+      )}
+    >
+      {() => (
+        <>
+          <Link to="/app/posts/new" className={menuItemClass}><PenLine className="h-4 w-4" aria-hidden /> Write a post</Link>
+          <Link to="/app/posts/import" className={menuItemClass}><Upload className="h-4 w-4" aria-hidden /> Import a spreadsheet</Link>
+        </>
+      )}
+    </Menu>
+  );
+}
 
 export default function CalendarPage() {
   useDocumentMeta({ title: 'Content calendar', description: PAGE_DESCRIPTIONS.calendar });
+  const isPhone = useDeviceTier() === DEVICE_TIERS.MOBILE;
   const { activeClient, clients, loading: clientsLoading } = useClient();
   const membership = useMembership();
-  const { isManager, isClientOnly } = membership;
-  const canSchedule = canSchedulePosts(membership);
-  const readOnly = !canSchedule;
-  const clientMemberships = membership.clientMemberships ?? [];
-  const resolvedClientId = activeClient?.id ?? clientMemberships[0]?.clientId;
-  const { data: posts = [], isLoading } = useQuery({
-    queryKey: ['posts', resolvedClientId],
-    queryFn: () => listPosts({ clientId: resolvedClientId }),
-    enabled: !!resolvedClientId,
+  const [params, setParams] = useSearchParams();
+
+  const readOnly = !canSchedulePosts(membership);
+  const canCreate = membership.isOrgTeam && !membership.isClientOnly;
+  const clientId = activeClient?.id ?? membership.clientMemberships?.[0]?.clientId;
+  const canSeeAll = clients.length > 1;
+  const showAll = canSeeAll && params.get('scope') === 'all';
+  const view = VIEWS.some((item) => item.id === params.get('view')) ? params.get('view') : isPhone ? 'list' : 'month';
+  const date = parseDate(params);
+
+  const clientPosts = useQuery({
+    queryKey: ['posts', clientId],
+    queryFn: () => listPosts({ clientId }),
+    enabled: !!clientId && !showAll,
     refetchInterval: 30000,
   });
+  const allPosts = useAllPosts({ enabled: showAll });
+  const { data: posts = [], isLoading } = showAll ? allPosts : clientPosts;
+  useLivePosts(clientId, { enabled: !!clientId, showStatusToasts: true });
 
-  useLivePosts(resolvedClientId, { enabled: !!resolvedClientId, showStatusToasts: true });
+  const update = (changes) => {
+    const next = new URLSearchParams(params);
+    Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)));
+    setParams(next, { replace: true });
+  };
+  const goTo = (next) => update({ day: view === 'week' ? format(next, 'yyyy-MM-dd') : null, month: view === 'week' ? null : format(next, 'yyyy-MM') });
+  const step = (amount) => goTo(view === 'week' ? addWeeks(date, amount) : addMonths(date, amount));
 
-  if (!clientsLoading && clients.length === 0 && !resolvedClientId) {
+  if (!clientsLoading && !clients.length && !clientId) {
     return (
-      <div className="space-y-4">
-        <EmptyHiveState
-          title={readOnly ? 'No clients assigned yet' : isManager ? 'No clients assigned yet' : 'No clients yet'}
-          description={
-            readOnly
-              ? 'Ask your agency to add you to a client so you can view their calendar.'
-              : isManager
-                ? 'Ask your admin to assign you to a client so you can manage their calendar.'
-                : 'Create a client to start scheduling posts.'
-          }
-        />
-        {!readOnly && !isManager && (
-          <div className="flex justify-center">
-            <Button asChild>
-              <Link to="/app/settings/account?tab=clients">Go to Clients</Link>
-            </Button>
-          </div>
-        )}
-      </div>
+      <EmptyHiveState
+        title="No clients yet"
+        description={readOnly || membership.isManager ? 'Ask your agency to add you to a client.' : 'Add a client to start planning posts.'}
+        action={readOnly || membership.isManager ? null : <Button asChild><Link to="/app/settings/account?tab=clients">Add a client</Link></Button>}
+      />
     );
   }
 
+  const unit = view === 'week' ? 'week' : 'month';
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Schedule</p>
-          <h2 className="font-display text-2xl font-bold">Content Calendar</h2>
-          <p className="text-muted-foreground">
-            {readOnly
-              ? 'View scheduled and published posts'
-              : isClientOnly
-                ? 'Review the schedule and queue approved posts'
-                : 'Plan and schedule your social posts'}
-          </p>
+    <AppPage>
+      <PageBand
+        title={periodTitle(view, date)}
+        subtitle={showAll ? 'All clients' : activeClient?.name}
+        actions={(
+          <>
+            <div className="flex items-center gap-1">
+              <Button variant="outline-light" size="icon" onClick={() => step(-1)} aria-label={`Previous ${unit}`}><ChevronLeft className="h-5 w-5" aria-hidden /></Button>
+              <Button variant="outline-light" onClick={() => update({ day: null, month: null })}>Today</Button>
+              <Button variant="outline-light" size="icon" onClick={() => step(1)} aria-label={`Next ${unit}`}><ChevronRight className="h-5 w-5" aria-hidden /></Button>
+            </div>
+            {canCreate ? <AddMenu /> : null}
+          </>
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <BandTabs label="Calendar view" tabs={VIEWS} value={view} onChange={(id) => update({ view: id })} />
+          {canSeeAll ? (
+            <BandTabs
+              label="Which clients"
+              tabs={[{ id: 'one', label: activeClient?.name || 'This client' }, { id: 'all', label: 'All clients' }]}
+              value={showAll ? 'all' : 'one'}
+              onChange={(id) => update({ scope: id === 'all' ? 'all' : null })}
+            />
+          ) : null}
         </div>
-        <div className="flex items-center gap-2">
-          {!readOnly && (
-            <>
-              <Button asChild variant="outline">
-                <Link to="/app/posts/import">Import CSV</Link>
-              </Button>
-              <Button asChild>
-                <Link to="/app/posts/new">New Post</Link>
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-      {isLoading ? (
-        <p className="text-muted-foreground">Loading calendar…</p>
-      ) : (
-        <ContentCalendar posts={posts} readOnly={readOnly} />
+      </PageBand>
+      {isLoading ? <div className="h-[480px] rounded-[20px] bg-neutral-100" aria-label="Loading the calendar" /> : (
+        <ContentCalendar
+          posts={posts}
+          readOnly={readOnly}
+          view={view}
+          date={date}
+          clientNames={showAll ? new Map(clients.map((client) => [client.id, client.name])) : null}
+          onShowDay={(day) => update({ view: 'week', day: format(day, 'yyyy-MM-dd'), month: null })}
+        />
       )}
-    </div>
+    </AppPage>
   );
 }

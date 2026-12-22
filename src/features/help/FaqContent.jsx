@@ -771,7 +771,7 @@ export function FaqContent({ className, defaultSectionIndex = 0 }) {
               className={cn(
                 'shrink-0 rounded-hyve-sm px-3 py-2.5 text-left transition-colors lg:w-full lg:shrink',
                 isActive
-                  ? 'bg-honey text-white shadow-hyve-sm'
+                  ? 'bg-honey text-ink shadow-hyve-sm'
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 lg:bg-transparent lg:hover:bg-neutral-100',
               )}
             >

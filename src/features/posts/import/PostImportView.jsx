@@ -297,7 +297,6 @@ export function PostImportView() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Bulk import</p>
         <h2 className="font-display text-2xl font-bold">Import posts from CSV</h2>
         <p className="text-muted-foreground">
           Download the template, fill in your posts, then upload to create drafts.
@@ -422,7 +421,7 @@ export function PostImportView() {
           <CardContent className="space-y-4">
             <div className="overflow-x-auto rounded-hyve-sm border">
               <table className="min-w-full text-sm">
-                <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-neutral-50 text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2">Row</th>
                     <th className="px-3 py-2">Internal name</th>

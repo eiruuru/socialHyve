@@ -3,17 +3,17 @@ import { cn } from '@/lib/utils';
 const VARIANTS = {
   draft: 'bg-neutral-100 text-neutral-600',
   pending: 'bg-honey-light text-honey-dark',
-  approved: 'bg-[#DFF3E6] text-status-published',
-  changes: 'bg-[#FCE4E3] text-[#A62E2B]',
-  changes_requested: 'bg-[#FCE4E3] text-[#A62E2B]',
-  scheduled: 'bg-[#E4E8FD] text-[#33409E]',
-  published: 'bg-[#DFF3E6] text-status-published',
-  failed: 'bg-[#FCE4E3] text-[#A62E2B]',
+  approved: 'bg-moss-pale text-status-published',
+  changes: 'bg-rust-pale text-rust',
+  changes_requested: 'bg-rust-pale text-rust',
+  scheduled: 'bg-ink text-white',
+  published: 'bg-moss-pale text-status-published',
+  failed: 'bg-rust-pale text-rust',
   publishing: 'bg-honey-light text-honey-dark',
-  approved_draft: 'bg-honey-light text-honey-dark ring-1 ring-honey-dark/25',
+  approved_draft: 'bg-honey-light text-honey-dark',
   default: 'bg-neutral-100 text-neutral-600',
-  facebook: 'bg-[#E4E8FD] text-platform-fb',
-  instagram: 'bg-gradient-to-r from-[#FCE4E3] to-[#F3E4FD] text-[#8134AF]',
+  facebook: 'bg-neutral-100 text-ink',
+  instagram: 'bg-neutral-100 text-ink',
 };
 
 const DOT_COLORS = {
@@ -22,7 +22,7 @@ const DOT_COLORS = {
   approved: 'bg-status-approved',
   changes: 'bg-status-changes',
   changes_requested: 'bg-status-changes',
-  scheduled: 'bg-status-scheduled',
+  scheduled: 'bg-honey',
   published: 'bg-status-published',
   failed: 'bg-status-changes',
   publishing: 'bg-status-pending',
@@ -49,7 +49,7 @@ export function StatusBadge({ variant = 'default', label, className, showDot = t
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
         VARIANTS[variant] || VARIANTS.default,
         className
       )}

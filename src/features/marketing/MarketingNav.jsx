@@ -4,7 +4,6 @@ import { ArrowLeft, Menu, X } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
-import { getDefaultAppPath, useDeviceTier } from '@/lib/deviceTier';
 import { SUPPORT_EMAIL } from '@/lib/plans';
 import { cn } from '@/lib/utils';
 
@@ -17,8 +16,7 @@ const HEADER_BG = `
 
 function useMarketingCta() {
   const { isAuthenticated, isLoadingAuth, user } = useAuth();
-  const tier = useDeviceTier();
-  const appPath = getDefaultAppPath(tier);
+  const appPath = '/app';
   return { isAuthenticated, isLoadingAuth, user, appPath };
 }
 

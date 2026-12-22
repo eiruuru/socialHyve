@@ -159,7 +159,7 @@ export function MetaConnectionPanel() {
       )}
 
       {connected === 'meta' && (
-        <div className="rounded-hyve-md bg-[#DFF3E6] p-4 text-sm text-status-published">
+        <div className="rounded-hyve-md bg-moss-pale p-4 text-sm text-status-published">
           Meta connected. Assign pages to clients in{' '}
           <Link to="/app/settings/accounts" className="underline">Social Links</Link>.
           <button type="button" className="ml-2 underline" onClick={clearParams}>Dismiss</button>

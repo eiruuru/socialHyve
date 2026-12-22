@@ -255,7 +255,6 @@ export default function InteractionsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Inbox</p>
           <h1 className="font-display text-2xl font-bold">Interactions</h1>
           <p className="text-sm text-muted-foreground">
             Facebook and Instagram comments and DMs for {activeClient?.name}.
@@ -461,7 +460,7 @@ export default function InteractionsPage() {
                       className={cn(
                         'max-w-[80%] rounded-hyve-md px-3 py-2 text-sm',
                         msg.direction === 'outbound'
-                          ? 'ml-auto bg-honey text-white'
+                          ? 'ml-auto bg-honey text-ink'
                           : 'bg-paper-alt text-ink',
                       )}
                     >

@@ -12,7 +12,6 @@ export function AdminLayout() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Platform</p>
         <h1 className="font-display text-2xl font-bold">Admin console</h1>
         <p className="text-sm text-muted-foreground">
           User management, waitlist, billing overrides, and cross-tenant support.
@@ -29,7 +28,7 @@ export function AdminLayout() {
               cn(
                 'rounded-hyve-sm px-3 py-1.5 text-sm font-medium transition-colors',
                 isActive
-                  ? 'bg-honey text-white'
+                  ? 'bg-honey text-ink'
                   : 'text-neutral-600 hover:bg-paper-alt hover:text-ink',
               )
             }

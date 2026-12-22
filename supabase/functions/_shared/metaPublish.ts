@@ -254,7 +254,7 @@ export async function publishFacebookReel(
 
 export type InstagramOptions = {
   locationId?: string;
-  collaboratorIds?: string[];
+  collaborators?: string[];
   aiGenerated?: boolean;
 };
 
@@ -327,7 +327,8 @@ export async function publishInstagramPost(
 
   const extra: Record<string, string> = {};
   if (options.locationId) extra.location_id = options.locationId;
-  if (options.collaboratorIds?.length) extra.collaborators = options.collaboratorIds.join(',');
+  // Instagram takes usernames here, three at most.
+  if (options.collaborators?.length) extra.collaborators = JSON.stringify(options.collaborators.slice(0, 3));
   if (options.aiGenerated) extra.is_ai_generated = 'true';
 
   if (!upload.containerId) {

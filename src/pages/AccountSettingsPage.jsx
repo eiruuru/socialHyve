@@ -35,8 +35,8 @@ function Field({ label, htmlFor, children, hint }) {
 function StatusBanner({ message, tone = 'success' }) {
   if (!message) return null;
   const classes = tone === 'success'
-    ? 'bg-[#DFF3E6] text-status-published'
-    : 'bg-[#FCE4E3] text-[#A62E2B]';
+    ? 'bg-moss-pale text-status-published'
+    : 'bg-rust-pale text-rust';
   return (
     <div className={`rounded-hyve-sm px-3 py-2 text-sm ${classes}`}>
       {message}
@@ -285,7 +285,6 @@ export default function AccountSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Settings</p>
         <h2 className="font-display text-2xl font-bold">Workspace Settings</h2>
         <p className="text-muted-foreground">Workspace, profile, clients, team, notifications, and Meta accounts</p>
       </div>

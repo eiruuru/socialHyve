@@ -13,7 +13,6 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
-import { resolveTierAppPath, useDeviceTier } from '@/lib/deviceTier';
 import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
@@ -97,7 +96,7 @@ function ClientCard({
                 <div className="flex flex-wrap items-center gap-2">
                   <CardTitle className="text-base">{client.name}</CardTitle>
                   {isActive && (
-                    <span className="rounded-full bg-honey-light px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-honey-dark">
+                    <span className="rounded-full bg-honey-light px-2 py-0.5 text-[10px] font-semibold text-honey-dark">
                       Active
                     </span>
                   )}
@@ -177,7 +176,6 @@ function ClientCard({
 
 export function ClientsPanel() {
   const navigate = useNavigate();
-  const tier = useDeviceTier();
   const queryClient = useQueryClient();
   const { refreshClients, setActiveClient, activeClient } = useClient();
   const { canManageClients, canUseClientMembers } = useMembership();
@@ -228,7 +226,7 @@ export function ClientsPanel() {
 
   const handleOpenCalendar = (client) => {
     setActiveClient(client);
-    navigate(resolveTierAppPath('/app/calendar', tier));
+    navigate('/app/calendar');
   };
 
   return (

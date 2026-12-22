@@ -1,324 +1,170 @@
-import {
-  format,
-  startOfMonth,
-  endOfMonth,
-  startOfWeek,
-  endOfWeek,
-  eachDayOfInterval,
-  isSameDay,
-  addMonths,
-  subMonths,
-  addWeeks,
-  subWeeks,
-} from 'date-fns';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
 import { useClient } from '@/lib/clientContext';
 import { movePost, reschedulePostToDay } from '@/lib/posts';
 import { isPastCalendarDay, isScheduleInPast, zonedLocalToUtc } from '@/lib/scheduleTime';
 import { showToast } from '@/lib/toast';
-import { isPostDraggable } from './CalendarPostCard';
+import { buildPostNavSearch, getPostCalendarDate } from '@/features/posts/postNavUtils';
+import { STAGES } from '@/features/posts/postStage';
+import { StageDot } from '@/features/posts/StageChip';
+import { CalendarPostCard, isPostDraggable } from './CalendarPostCard';
 import { CalendarDayCell } from './CalendarDayCell';
+import { CalendarList } from './CalendarList';
 import { CalendarRescheduleDialog } from './CalendarRescheduleDialog';
-import { PostStatusLegend } from '@/features/queue/postStatusIcons';
-import { Button } from '@/components/ui/button';
-import { IconTooltip } from '@/components/ui/IconTooltip';
-import { TabsRoot, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { buildPostNavSearch, getPostCalendarDate, parseCalendarMonthParam } from '@/features/posts/postNavUtils';
-import { DEVICE_TIERS, useDeviceTier } from '@/lib/deviceTier';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEK = { weekStartsOn: 1 };
+const byDate = (a, b) => Date.parse(getPostCalendarDate(a)) - Date.parse(getPostCalendarDate(b));
 
-function mondayStartWeek(date) {
-  return startOfWeek(date, { weekStartsOn: 1 });
+function StageLegend() {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-neutral-600" aria-label="What the dots mean">
+      {['draft', 'review', 'changes', 'approved', 'scheduled', 'published', 'failed'].map((stage) => (
+        <li key={stage} className="flex items-center gap-2"><StageDot stage={stage} />{STAGES[stage].label}</li>
+      ))}
+    </ul>
+  );
 }
 
-function mondayEndWeek(date) {
-  return endOfWeek(date, { weekStartsOn: 1 });
-}
-
-export function ContentCalendar({ posts = [], readOnly = false }) {
+export function ContentCalendar({ posts = [], readOnly = false, view, date, clientNames = null, onShowDay }) {
   const queryClient = useQueryClient();
-  const { activeClient } = useClient();
-  const tier = useDeviceTier();
-  const touchReschedule = tier === DEVICE_TIERS.TABLET && !readOnly;
-  const [searchParams, setSearchParams] = useSearchParams();
-  const monthParam = searchParams.get('month');
-  const [currentDate, setCurrentDate] = useState(() => parseCalendarMonthParam(monthParam) || new Date());
-  const [view, setView] = useState(() => (tier === DEVICE_TIERS.TABLET ? 'week' : 'month'));
-  const [draggingPostId, setDraggingPostId] = useState(null);
-  const [dropTargetDay, setDropTargetDay] = useState(null);
-  const [rescheduling, setRescheduling] = useState(false);
-  const [reschedulePost, setReschedulePost] = useState(null);
-  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const { activeClient, clients } = useClient();
+  const [draggedPost, setDraggedPost] = useState(null);
+  const [target, setTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [rescheduling, setRescheduling] = useState(null);
 
-  useEffect(() => {
-    if (tier === DEVICE_TIERS.TABLET) {
-      setView('week');
-    }
-  }, [tier]);
+  const { dated, undated } = useMemo(() => ({
+    dated: posts.filter(getPostCalendarDate).sort(byDate),
+    undated: posts.filter((post) => !getPostCalendarDate(post)),
+  }), [posts]);
 
-  useEffect(() => {
-    const parsed = parseCalendarMonthParam(monthParam);
-    if (parsed) setCurrentDate(parsed);
-  }, [monthParam]);
+  const timezoneOf = (post) => (clients.find((client) => client.id === post?.client_id) || activeClient)?.default_timezone;
+  const navSearch = buildPostNavSearch({ nav: 'calendar', month: format(date, 'yyyy-MM') });
 
-  const syncMonthParam = (date) => {
-    if (view !== 'month') return;
-    const nextMonth = format(date, 'yyyy-MM');
-    if (monthParam === nextMonth) return;
-    setSearchParams({ month: nextMonth }, { replace: true });
-  };
-
-  const monthStart = startOfMonth(currentDate);
-  const monthEnd = endOfMonth(currentDate);
-  const monthGridStart = mondayStartWeek(monthStart);
-  const monthGridEnd = mondayEndWeek(monthEnd);
-  const monthDays = eachDayOfInterval({ start: monthGridStart, end: monthGridEnd });
-
-  const weekStart = mondayStartWeek(currentDate);
-  const weekEnd = mondayEndWeek(currentDate);
-  const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
-
-  const getPostsForDay = (day) =>
-    posts.filter((p) => {
-      const date = getPostCalendarDate(p);
-      return date && isSameDay(new Date(date), day);
-    });
-
-  const calendarMonth = format(currentDate, 'yyyy-MM');
-  const monthNavSearch = buildPostNavSearch({ nav: 'calendar', month: calendarMonth });
-
-  const handleDragStart = (_e, post) => {
-    if (touchReschedule) return;
-    setDraggingPostId(post.id);
-  };
-
-  const handleDragEnd = () => {
-    setDraggingPostId(null);
-    setDropTargetDay(null);
-  };
-
-  const handleDropOnDay = async (day, e) => {
-    e.preventDefault();
-    setDropTargetDay(null);
-
-    const postId = e.dataTransfer.getData('text/plain') || draggingPostId;
-    if (!postId || rescheduling) return;
-
-    const post = posts.find((p) => p.id === postId);
-    if (!post || !isPostDraggable(post)) return;
-
-    if (isPastCalendarDay(day)) {
-      showToast({
-        title: 'Cannot reschedule',
-        description: 'Pick today or a future date.',
-        variant: 'error',
-      });
-      setDraggingPostId(null);
-      return;
-    }
-
-    const postDate = getPostCalendarDate(post);
-    if (postDate && isSameDay(new Date(postDate), day)) {
-      setDraggingPostId(null);
-      return;
-    }
-
-    setRescheduling(true);
+  const move = async (action, message) => {
+    setSaving(true);
     try {
-      await reschedulePostToDay(postId, day, post, activeClient?.default_timezone);
-      await queryClient.invalidateQueries({ queryKey: ['posts', activeClient?.id] });
+      await action();
+      await queryClient.invalidateQueries({ queryKey: ['posts'] });
+      showToast({ title: message, variant: 'success' });
+      return true;
     } catch (err) {
-      showToast({
-        title: 'Could not reschedule',
-        description: err.message || 'Try again.',
-        variant: 'error',
-      });
+      showToast({ title: 'Could not move the post', description: err.message, variant: 'error' });
+      return false;
     } finally {
-      setRescheduling(false);
-      setDraggingPostId(null);
+      setSaving(false);
     }
   };
 
-  const handleRescheduleRequest = (post) => {
-    if (!isPostDraggable(post)) return;
-    setReschedulePost(post);
-    setRescheduleOpen(true);
-  };
-
-  const handleRescheduleConfirm = async ({ scheduledAt, scheduleTimezone }) => {
-    if (!reschedulePost || rescheduling) return;
-    const scheduledUtc = zonedLocalToUtc(scheduledAt, scheduleTimezone);
-    if (isScheduleInPast(scheduledUtc)) {
-      showToast({ title: 'Cannot reschedule', description: 'Pick a future time.', variant: 'error' });
-      return;
-    }
-    setRescheduling(true);
-    try {
-      await movePost(reschedulePost, scheduledUtc, scheduleTimezone);
-      await queryClient.invalidateQueries({ queryKey: ['posts', activeClient?.id] });
-      setRescheduleOpen(false);
-      setReschedulePost(null);
-      showToast({ title: 'Post rescheduled', variant: 'success' });
-    } catch (err) {
-      showToast({
-        title: 'Could not reschedule',
-        description: err.message || 'Try again.',
-        variant: 'error',
-      });
-    } finally {
-      setRescheduling(false);
-    }
-  };
-
-  const makeDayHandlers = (day) => ({
-    onDragOver: (e) => {
-      if (!draggingPostId) return;
-      e.preventDefault();
+  const drag = {
+    postId: draggedPost?.id,
+    target,
+    start: setDraggedPost,
+    end: () => { setDraggedPost(null); setTarget(null); },
+    over: (event, day) => {
+      if (!draggedPost) return;
       if (isPastCalendarDay(day)) {
-        e.dataTransfer.dropEffect = 'none';
-        setDropTargetDay(null);
+        setTarget(null);
         return;
       }
-      e.dataTransfer.dropEffect = 'move';
-      setDropTargetDay(day);
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      setTarget(day.toDateString());
     },
-    onDragLeave: (e) => {
-      if (!e.currentTarget.contains(e.relatedTarget)) {
-        setDropTargetDay((current) =>
-          current && isSameDay(current, day) ? null : current,
-        );
-      }
+    leave: (day) => setTarget((current) => (current === day.toDateString() ? null : current)),
+    drop: (event, day) => {
+      event.preventDefault();
+      const post = draggedPost;
+      drag.end();
+      if (!post || saving || !isPostDraggable(post)) return;
+      const current = getPostCalendarDate(post);
+      if (current && isSameDay(new Date(current), day)) return;
+      move(() => reschedulePostToDay(post.id, day, post, timezoneOf(post)), `Moved to ${format(day, 'EEEE, MMMM d')}`);
     },
-    onDrop: (e) => handleDropOnDay(day, e),
-  });
-
-  const goPrev = () => {
-    if (view === 'week') {
-      setCurrentDate(subWeeks(currentDate, 1));
-      return;
-    }
-    const nextDate = subMonths(currentDate, 1);
-    setCurrentDate(nextDate);
-    syncMonthParam(nextDate);
   };
 
-  const goNext = () => {
-    if (view === 'week') {
-      setCurrentDate(addWeeks(currentDate, 1));
+  const confirmReschedule = async ({ scheduledAt, scheduleTimezone }) => {
+    const at = zonedLocalToUtc(scheduledAt, scheduleTimezone);
+    if (isScheduleInPast(at)) {
+      showToast({ title: 'Pick a time in the future', variant: 'error' });
       return;
     }
-    const nextDate = addMonths(currentDate, 1);
-    setCurrentDate(nextDate);
-    syncMonthParam(nextDate);
+    if (await move(() => movePost(rescheduling, at, scheduleTimezone), 'New time saved')) setRescheduling(null);
   };
 
-  const periodLabel = view === 'week'
-    ? `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`
-    : format(currentDate, 'MMMM yyyy');
-
-  const prevLabel = view === 'week' ? 'Previous week' : 'Previous month';
-  const nextLabel = view === 'week' ? 'Next week' : 'Next month';
-
-  const renderDayGrid = (days, { tall = false } = {}) => (
-    <div className="grid grid-cols-7">
-      {days.map((day) => (
-        <CalendarDayCell
-          key={day.toISOString()}
-          day={day}
-          dayPosts={getPostsForDay(day)}
-          currentDate={currentDate}
-          readOnly={readOnly || touchReschedule}
-          navSearch={monthNavSearch}
-          draggingPostId={draggingPostId}
-          dropTargetDay={dropTargetDay}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          tall={tall}
-          touchReschedule={touchReschedule}
-          onRescheduleRequest={handleRescheduleRequest}
-          {...makeDayHandlers(day)}
-        />
-      ))}
-    </div>
-  );
+  const days = view === 'week'
+    ? eachDayOfInterval({ start: startOfWeek(date, WEEK), end: endOfWeek(date, WEEK) })
+    : eachDayOfInterval({ start: startOfWeek(startOfMonth(date), WEEK), end: endOfWeek(endOfMonth(date), WEEK) });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Calendar</p>
-          <h2 className="font-display text-xl font-bold">{activeClient?.name || 'All posts'}</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <IconTooltip title={prevLabel} description={`Go to the ${prevLabel.toLowerCase()}`}>
-            <Button variant="outline" size="icon" onClick={goPrev} aria-label={prevLabel}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </IconTooltip>
-          <h3 className="min-w-[180px] text-center text-lg font-semibold">
-            {periodLabel}
-          </h3>
-          <IconTooltip title={nextLabel} description={`Go to the ${nextLabel.toLowerCase()}`}>
-            <Button variant="outline" size="icon" onClick={goNext} aria-label={nextLabel}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </IconTooltip>
-        </div>
-        <TabsRoot value={view} onValueChange={setView}>
-          <TabsList>
-            {tier !== DEVICE_TIERS.TABLET && (
-              <TabsTrigger value="month">Month</TabsTrigger>
-            )}
-            <TabsTrigger value="week">Week</TabsTrigger>
-          </TabsList>
-        </TabsRoot>
-      </div>
-
-      {touchReschedule && (
-        <p className="text-xs text-muted-foreground">
-          Tap a post to reschedule. Drag-and-drop is available on desktop.
-        </p>
-      )}
-
-      <PostStatusLegend />
-
-      {view === 'month' && (
-        <div className="rounded-hyve-lg border border-neutral-200">
-          <div className="grid grid-cols-7 border-b border-neutral-200 bg-paper-alt">
-            {WEEKDAYS.map((d) => (
-              <div key={d} className="p-2 text-center text-xs font-medium text-muted-foreground">{d}</div>
-            ))}
-          </div>
-          {renderDayGrid(monthDays)}
-        </div>
-      )}
-
-      {view === 'week' && (
-        <div className="rounded-hyve-lg border border-neutral-200 overflow-x-auto">
-          <div className="min-w-[640px]">
-            <div className="grid grid-cols-7 border-b border-neutral-200 bg-paper-alt">
-              {weekDays.map((day) => (
-                <div key={day.toISOString()} className="p-2 text-center text-xs font-medium text-muted-foreground">
-                  {format(day, 'EEE d')}
-                </div>
+    <div className="space-y-5">
+      {view === 'list' ? (
+        <CalendarList
+          posts={dated.filter((post) => isSameMonth(new Date(getPostCalendarDate(post)), date))}
+          clientNames={clientNames}
+          navSearch={navSearch}
+          readOnly={readOnly}
+          onReschedule={setRescheduling}
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-[20px] border border-neutral-200 bg-white">
+          <div className="min-w-[760px]">
+            <div className="grid grid-cols-7 border-b border-neutral-200">
+              {days.slice(0, 7).map((day) => (
+                <p key={day.toISOString()} className="px-3 py-2.5 text-sm font-semibold text-neutral-500">{format(day, 'EEE')}</p>
               ))}
             </div>
-            {renderDayGrid(weekDays, { tall: true })}
+            <div className="-mb-px -mr-px grid grid-cols-7">
+              {days.map((day) => (
+                <CalendarDayCell
+                  key={day.toISOString()}
+                  day={day}
+                  week={view === 'week'}
+                  posts={dated.filter((post) => isSameDay(new Date(getPostCalendarDate(post)), day))}
+                  currentDate={date}
+                  readOnly={readOnly}
+                  clientNames={clientNames}
+                  navSearch={navSearch}
+                  drag={drag}
+                  onShowDay={onShowDay}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
 
+      {undated.length ? (
+        <section>
+          <h2 className="font-display text-lg font-semibold">No date yet</h2>
+          {!readOnly && view !== 'list' ? <p className="text-sm text-neutral-500">Drag one onto a day to plan it.</p> : null}
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7">
+            {undated.map((post) => (
+              <CalendarPostCard
+                key={post.id}
+                post={post}
+                large
+                clientName={clientNames?.get(post.client_id)}
+                draggable={!readOnly && view !== 'list' && isPostDraggable(post)}
+                isDragging={drag.postId === post.id}
+                onDragStart={drag.start}
+                onDragEnd={drag.end}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {view === 'list' ? null : <StageLegend />}
+
       <CalendarRescheduleDialog
-        open={rescheduleOpen}
-        onOpenChange={setRescheduleOpen}
-        post={reschedulePost}
-        clientTimezone={activeClient?.default_timezone}
-        onConfirm={handleRescheduleConfirm}
-        saving={rescheduling}
+        open={!!rescheduling}
+        onOpenChange={(open) => { if (!open) setRescheduling(null); }}
+        post={rescheduling}
+        clientTimezone={timezoneOf(rescheduling)}
+        onConfirm={confirmReschedule}
+        saving={saving}
       />
     </div>
   );

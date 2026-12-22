@@ -28,19 +28,19 @@ const ICON_META = {
     Icon: MessageSquareWarning,
     label: 'Changes requested',
     description: 'Review feedback and update before resubmitting.',
-    chipClass: 'bg-[#FCE4E3] text-[#A62E2B]',
+    chipClass: 'bg-rust-pale text-rust',
   },
   scheduled: {
     Icon: CalendarClock,
     label: 'Scheduled',
     description: 'Queued to publish at the planned time.',
-    chipClass: 'bg-[#E4E8FD] text-[#33409E]',
+    chipClass: 'bg-neutral-100 text-ink',
   },
   published: {
     Icon: CheckCircle2,
     label: 'Published',
     description: 'Live on connected platforms.',
-    chipClass: 'bg-[#DFF3E6] text-status-published',
+    chipClass: 'bg-moss-pale text-status-published',
   },
   publishing: {
     Icon: Loader2,
@@ -52,7 +52,7 @@ const ICON_META = {
     Icon: AlertCircle,
     label: 'Failed',
     description: 'Publish attempt failed — open the post to retry.',
-    chipClass: 'bg-[#FCE4E3] text-[#A62E2B]',
+    chipClass: 'bg-rust-pale text-rust',
   },
 };
 

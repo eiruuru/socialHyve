@@ -33,7 +33,7 @@ function Avatar({ name, url, className = 'h-8 w-8', platform = 'instagram' }) {
   }
   const placeholderClass =
     platform === 'facebook'
-      ? 'bg-blue-600'
+      ? 'bg-honey text-ink'
       : 'bg-gradient-to-br from-purple-500 to-pink-500';
   return (
     <div className={`${className} flex items-center justify-center rounded-full ${placeholderClass} text-xs font-bold text-white`}>

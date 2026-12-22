@@ -10,7 +10,6 @@ export function LegalPageLayout({ title, description, children }) {
       <MarketingHeader backToHome />
 
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Legal</p>
         <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">{title}</h1>
         <p className="mt-3 text-sm text-neutral-500">
           Last updated: August 2026 · Questions?{' '}

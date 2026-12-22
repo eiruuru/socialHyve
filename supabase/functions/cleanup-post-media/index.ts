@@ -302,6 +302,16 @@ async function fetchFbPictureUrls(externalPostId: string, token: string): Promis
   }
 }
 
+/** A copied post shares its files, so an original stays while another post still uses it. */
+async function removeIfUnused(service: ServiceClient, storagePath: string) {
+  const { count, error } = await service
+    .from('post_media')
+    .select('id', { count: 'exact', head: true })
+    .eq('storage_path', storagePath);
+  if (error || count) return;
+  await service.storage.from(BUCKET).remove([storagePath]);
+}
+
 async function archiveMediaRow(
   service: ServiceClient,
   row: MediaRow,
@@ -340,7 +350,7 @@ async function archiveMediaRow(
       .eq('id', row.id);
     if (updateErr) throw updateErr;
 
-    await service.storage.from(BUCKET).remove([storagePath]);
+    await removeIfUnused(service, storagePath);
     return bytesFreed;
   }
 
@@ -371,7 +381,7 @@ async function archiveMediaRow(
     .eq('id', row.id);
   if (updateErr) throw updateErr;
 
-  await service.storage.from(BUCKET).remove([storagePath]);
+  await removeIfUnused(service, storagePath);
   return bytesFreed;
 }
 

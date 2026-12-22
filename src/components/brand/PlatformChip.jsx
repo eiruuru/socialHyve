@@ -1,42 +1,34 @@
+import { Facebook, Instagram } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ICON_ONLY_SIZE = {
-  sm: 'h-5 w-5 text-[10px]',
-  md: 'h-7 w-7 text-xs',
-  lg: 'h-9 w-9 text-sm',
+  sm: ['h-5 w-5', 'h-3 w-3'],
+  md: ['h-7 w-7', 'h-4 w-4'],
+  lg: ['h-9 w-9', 'h-5 w-5'],
 };
 
 export function PlatformChip({ platform, className, iconOnly = false, iconSize = 'sm' }) {
-  const isFb = platform === 'facebook';
+  const label = platform === 'facebook' ? 'Facebook' : 'Instagram';
+  const Icon = platform === 'facebook' ? Facebook : Instagram;
 
   if (iconOnly) {
+    const [box, icon] = ICON_ONLY_SIZE[iconSize] ?? ICON_ONLY_SIZE.sm;
     return (
       <span
-        className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white',
-          ICON_ONLY_SIZE[iconSize] ?? ICON_ONLY_SIZE.sm,
-          isFb ? 'bg-platform-fb' : 'bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF]',
-          className
-        )}
-        title={isFb ? 'Facebook' : 'Instagram'}
+        className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-ink text-white', box, className)}
+        title={label}
       >
-        {isFb ? 'f' : '◎'}
+        <Icon className={icon} aria-label={label} />
       </span>
     );
   }
 
   return (
     <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-white',
-        isFb ? 'bg-platform-fb' : 'bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF]',
-        className
-      )}
+      className={cn('inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white', className)}
     >
-      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold text-ink">
-        {isFb ? 'f' : '◎'}
-      </span>
-      {isFb ? 'Facebook' : 'Instagram'}
+      <Icon className="h-3.5 w-3.5" aria-hidden />
+      {label}
     </span>
   );
 }

@@ -70,3 +70,10 @@ export function canSchedulePosts(membership) {
   if (!membership.isClientOnly) return true;
   return hasCreativesQaAccess(membership);
 }
+
+/** Client reviewers, owners, admins and managers decide on posts. Editors send them for review. */
+export function canApprovePosts(membership) {
+  if (!membership) return false;
+  if (membership.isClientOnly) return hasCreativesQaAccess(membership);
+  return !!membership.canManageTeam || !!membership.isManager;
+}

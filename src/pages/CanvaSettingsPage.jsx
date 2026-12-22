@@ -73,7 +73,6 @@ export default function CanvaSettingsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Settings</p>
           <h2 className="font-display text-2xl font-bold">Canva Integration</h2>
           <p className="text-muted-foreground">Import designs from Canva into your posts</p>
         </div>
@@ -85,7 +84,6 @@ export default function CanvaSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Settings</p>
         <h2 className="font-display text-2xl font-bold">Canva Integration</h2>
         <p className="text-muted-foreground">Connect Canva for {activeClient?.name || 'this client'}</p>
       </div>

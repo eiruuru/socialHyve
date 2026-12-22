@@ -98,32 +98,6 @@ function getFacebookShortenUrls(post: Record<string, unknown>): boolean {
   return overrides.facebook?.shorten_urls === true;
 }
 
-async function resolveIgCollaboratorIds(
-  igUserId: string,
-  token: string,
-  usernames: string[],
-): Promise<string[]> {
-  const ids: string[] = [];
-  const failed: string[] = [];
-
-  for (const username of usernames) {
-    const fields = `business_discovery.username(${username}){id,username}`;
-    const url = new URL(`${META_GRAPH}/${igUserId}`);
-    url.searchParams.set('fields', fields);
-    url.searchParams.set('access_token', token);
-    const res = await fetch(url);
-    const data = await res.json();
-    const id = data.business_discovery?.id;
-    if (id) ids.push(String(id));
-    else failed.push(username);
-  }
-
-  if (failed.length) {
-    throw new Error(`Could not resolve Instagram collaborator(s): ${failed.map((u) => `@${u}`).join(', ')}`);
-  }
-  return ids;
-}
-
 async function publishInstagramFirstComment(
   mediaId: string,
   comment: string,
@@ -563,9 +537,7 @@ async function publishPlatform(
         media,
         options: {
           locationId: overrides.locationId,
-          collaboratorIds: overrides.collaborators.length
-            ? await resolveIgCollaboratorIds(igUserId, token, overrides.collaborators)
-            : [],
+          collaborators: overrides.collaborators,
           aiGenerated: overrides.aiGenerated,
         },
         placement,

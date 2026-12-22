@@ -11,7 +11,6 @@ export default function FaqPage() {
       <MarketingHeader backToHome />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Help</p>
         <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">Frequently asked questions</h1>
         <p className="mt-3 text-sm text-neutral-600 sm:text-base">
           Step-by-step guides for workspace setup, Fine-Tune overrides, approvals, calendar, Interactions inbox, URL

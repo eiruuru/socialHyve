@@ -20,6 +20,8 @@ const TermsPage = lazyWithRetry(() => import('@/pages/TermsPage'));
 const AcceptableUsePage = lazyWithRetry(() => import('@/pages/AcceptableUsePage'));
 const MarketingCapturePage = lazyWithRetry(() => import('@/pages/MarketingCapturePage'));
 const LoginPage = lazyWithRetry(() => import('@/pages/LoginPage'));
+const HomePage = lazyWithRetry(() => import('@/pages/HomePage'));
+const DemoStart = lazyWithRetry(() => import('@/demo/DemoStart'));
 const CalendarPage = lazyWithRetry(() => import('@/pages/CalendarPage'));
 const QueuePage = lazyWithRetry(() => import('@/pages/QueuePage'));
 const PostComposerPage = lazyWithRetry(() => import('@/pages/PostComposerPage'));
@@ -47,7 +49,7 @@ const AdminUserPreviewRedirect = lazyWithRetry(() => import('@/pages/admin/Admin
 
 function Lazy({ children }) {
   return (
-    <Suspense fallback={<EmptyHiveState title="Loading the hive…" compact />}>
+    <Suspense fallback={<EmptyHiveState title="Loading…" compact />}>
       {children}
     </Suspense>
   );
@@ -83,6 +85,7 @@ export const router = createBrowserRouter([
   { path: '/privacy', element: lazyElement(PrivacyPage) },
   { path: '/terms', element: lazyElement(TermsPage) },
   { path: '/acceptable-use', element: lazyElement(AcceptableUsePage) },
+  { path: '/demo', element: lazyElement(DemoStart) },
   { path: '/login', element: <LoginRedirect /> },
   { path: '/review/:token', element: lazyElement(ReviewLinkPage) },
   { path: '/s/:slug', element: lazyElement(ShortLinkRedirectPage) },
@@ -98,6 +101,7 @@ export const router = createBrowserRouter([
             element: <AppShell />,
             children: [
               { index: true, element: <AppIndexRedirect /> },
+              { path: 'home', element: lazyElement(HomePage) },
               { path: 'queue', element: lazyElement(QueuePage) },
               { path: 'calendar', element: guardedElement(CalendarPage) },
               { path: 'interactions', element: guardedElement(InteractionsPage) },
@@ -139,7 +143,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <Navigate to="/app/queue" replace /> },
+      { path: '*', element: <Navigate to="/app" replace /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

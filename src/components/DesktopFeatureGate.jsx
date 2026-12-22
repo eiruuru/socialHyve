@@ -30,14 +30,14 @@ export function DesktopFeatureGate({
   return (
     <div className="flex flex-col items-center py-12 text-center">
       <EmptyHiveState
-        title={`${featureName} — larger screen needed`}
+        title={`${featureName} needs a bigger screen`}
         description={description ?? defaultDescription}
       />
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button asChild variant="default">
           <Link to="/app/queue">
             <Monitor className="mr-2 h-4 w-4" />
-            Back to queue
+            Back to the board
           </Link>
         </Button>
         <Button type="button" variant="outline" onClick={handleCopy}>

@@ -264,7 +264,6 @@ export default function ClientMembersPage() {
         <Button variant="ghost" size="sm" asChild className="mb-2 -ml-2">
           <Link to="/app/settings/account?tab=clients">← Clients</Link>
         </Button>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Client access</p>
         <h2 className="font-display text-2xl font-bold">{client?.name || 'Client'} members</h2>
         <p className="text-muted-foreground">Add or invite Creatives QA and Guests to review and approve posts</p>
       </div>

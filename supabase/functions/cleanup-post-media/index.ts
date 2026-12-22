@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   if (opt) return opt;
 
   try {
-    if (!verifyCronSecret(req)) {
+    if (!await verifyCronSecret(req)) {
       return jsonResponse({ error: 'Unauthorized' }, 401);
     }
     const body = await req.json().catch(() => ({}));

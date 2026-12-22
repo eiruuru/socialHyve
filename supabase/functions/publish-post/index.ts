@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
     const service = getServiceClient();
 
     if (body.mode === 'queue') {
-      if (!verifyCronSecret(req)) {
+      if (!await verifyCronSecret(req)) {
         return jsonResponse({ error: 'Unauthorized' }, 401);
       }
       await releaseStuckPosts(service);

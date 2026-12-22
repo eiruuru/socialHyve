@@ -104,7 +104,7 @@ export function WorkspacePanel() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Your workspace name appears in the sidebar. Language, region, and timezone defaults apply
+        Language, region, and timezone defaults apply
         to new clients and scheduling when a client has not set its own timezone.
       </p>
 
@@ -112,7 +112,7 @@ export function WorkspacePanel() {
         <CardHeader>
           <CardTitle>Workspace name</CardTitle>
           <CardDescription>
-            Shown at the top of the sidebar for everyone in this workspace.
+            Your team and clients see this name.
           </CardDescription>
         </CardHeader>
         <CardContent>

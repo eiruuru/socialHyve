@@ -10,11 +10,12 @@ import { PlatformChip } from '@/components/brand/PlatformChip';
 import { Button } from '@/components/ui/button';
 import { NeedsYou } from '@/features/home/NeedsYou';
 import { WeekStrip } from '@/features/home/WeekStrip';
-import { postsNeedingAction, upcomingPosts } from '@/features/posts/postStage';
+import { PostImage } from '@/features/posts/PostImage';
+import { postsNeedingAction, postTime, postTitle, upcomingPosts } from '@/features/posts/postStage';
 import { usePostActions } from '@/features/posts/usePostActions';
 import { useAuth } from '@/lib/AuthContext';
 import { useClient } from '@/lib/clientContext';
-import { canApprovePosts } from '@/lib/clientRoles';
+import { canApprovePosts, hasCreativesQaAccess } from '@/lib/clientRoles';
 import { useMembership } from '@/lib/membershipContext';
 import { listWorkspaceMetaPages, listWorkspaceMetaSessions } from '@/lib/metaAccounts';
 import { getProfile } from '@/lib/profile';
@@ -77,6 +78,30 @@ function ClientRow({ client, pages, next, onOpen }) {
   );
 }
 
+/** What went out lately, for clients. */
+function RecentPosts({ posts }) {
+  const recent = posts
+    .filter((post) => post.status === 'published')
+    .sort((a, b) => Date.parse(postTime(b)) - Date.parse(postTime(a)))
+    .slice(0, 6);
+  if (!recent.length) return null;
+  return (
+    <section>
+      <h2 className="mb-3 font-display text-xl font-semibold">Just went out</h2>
+      <ul className="grid grid-cols-3 gap-2">
+        {recent.map((post) => (
+          <li key={post.id}>
+            <Link to={`/app/posts/${post.id}`} aria-label={postTitle(post)} className="block overflow-hidden rounded-[14px] transition-opacity duration-150 hover:opacity-90">
+              <PostImage post={post} className="aspect-square w-full" />
+            </Link>
+            <p className="mt-1 text-sm text-neutral-500">{format(new Date(postTime(post)), 'd MMM')}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function HomePage() {
   useDocumentMeta({ title: 'Home', description: 'What needs you, what goes out this week, and how every client is doing.' });
   const navigate = useNavigate();
@@ -87,16 +112,22 @@ export default function HomePage() {
   const { data: posts = [], isLoading } = useAllPosts();
   const { data: profile } = useQuery({ queryKey: ['profile', user?.id], queryFn: getProfile, enabled: !!user?.id, staleTime: 60_000 });
 
-  const { data: sessions = [] } = useQuery({ queryKey: ['meta-sessions'], queryFn: listWorkspaceMetaSessions });
-  const { data: pages = [], isSuccess: pagesLoaded } = useQuery({ queryKey: ['meta-pages', 'home'], queryFn: () => listWorkspaceMetaPages() });
+  const isClient = membership.isClientOnly;
+  const { data: sessions = [] } = useQuery({ queryKey: ['meta-sessions'], queryFn: listWorkspaceMetaSessions, enabled: !isClient });
+  const { data: pages = [], isSuccess: pagesLoaded } = useQuery({ queryKey: ['meta-pages', 'home'], queryFn: () => listWorkspaceMetaPages(), enabled: !isClient });
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
-  const waiting = useMemo(() => postsNeedingAction(posts), [posts]);
+  const waiting = useMemo(() => {
+    const items = postsNeedingAction(posts);
+    if (!isClient) return items;
+    // Clients answer posts; the rest is the team's work.
+    return hasCreativesQaAccess(membership) ? items.filter((item) => item.stage === 'review') : [];
+  }, [posts, isClient, membership]);
   const upcoming = useMemo(() => upcomingPosts(posts), [posts]);
   const weekEnd = Date.now() + 7 * 24 * 60 * 60 * 1000;
   const problem = connectionProblem(sessions);
 
-  if (!clientsLoading && !clients.length) {
+  if (!clientsLoading && !clients.length && !isClient) {
     return (
       <AppPage>
         <PageBand
@@ -130,7 +161,7 @@ export default function HomePage() {
           </Button>
         )}
       >
-        <WeekStrip posts={posts} clientNames={clientNames} canCreate />
+        <WeekStrip posts={posts} clientNames={clientNames} canCreate={!isClient} />
       </PageBand>
 
       {problem ? (
@@ -148,7 +179,7 @@ export default function HomePage() {
             <NeedsYou items={waiting} clientNames={clientNames} canApprove={canApprovePosts(membership)} actions={actions} />
           )}
         </section>
-        <section>
+        {isClient ? <RecentPosts posts={posts} /> : <section>
           <h2 className="mb-3 font-display text-xl font-semibold">Clients</h2>
           <ul className="divide-y divide-neutral-200 overflow-hidden rounded-[20px] border border-neutral-200 bg-white">
             {clients.map((client) => (
@@ -161,7 +192,7 @@ export default function HomePage() {
               />
             ))}
           </ul>
-        </section>
+        </section>}
       </div>
     </AppPage>
   );

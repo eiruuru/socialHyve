@@ -1,3 +1,4 @@
+import { AppPage, PageBand } from '@/components/shell/AppPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -295,13 +296,8 @@ export function PostImportView() {
     : 0;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold">Import posts from CSV</h2>
-        <p className="text-muted-foreground">
-          Download the template, fill in your posts, then upload to create drafts.
-        </p>
-      </div>
+    <AppPage>
+      <PageBand title="Import posts" subtitle="Download the template, fill in your posts, then upload it. Every row becomes a draft." />
 
       {activeClient && (
         <div className="rounded-hyve-md border border-honey/30 bg-honey-light/40 px-4 py-3">
@@ -536,6 +532,6 @@ export function PostImportView() {
         history={importHistory}
         onClear={importHistory.length && !liveSession ? handleClearLog : undefined}
       />
-    </div>
+    </AppPage>
   );
 }

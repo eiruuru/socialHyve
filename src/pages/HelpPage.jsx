@@ -1,19 +1,15 @@
+import { AppPage, PageBand } from '@/components/shell/AppPage';
 import { FaqContent } from '@/features/help/FaqContent';
 import { DocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
 
 export default function HelpPage() {
   return (
-    <div className="space-y-6">
+    <AppPage>
       <DocumentMeta title="Help" description={PAGE_DESCRIPTIONS.help} />
-      <div>
-        <h2 className="font-display text-2xl font-bold">Help</h2>
-        <p className="text-muted-foreground">
-          Pick a topic on the left for step-by-step setup, UI locations, and what each feature looks like in the app.
-        </p>
-      </div>
+      <PageBand title="Help" subtitle="Short answers and step by step guides. Pick a topic." />
 
       <FaqContent />
-    </div>
+    </AppPage>
   );
 }

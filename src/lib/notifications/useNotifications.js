@@ -74,7 +74,7 @@ function buildReviewItem(post, clientName, readKeys, profile) {
     event: 'review_needed',
     title: 'Post awaiting your review',
     body: clientName ? `${label} · ${clientName}` : label,
-    href: `/app/client/${post.client_id}/review`,
+    href: `/app/posts/${post.id}`,
     createdAt: post.updated_at || post.created_at,
     read: readKeys.has(key),
     derived: true,

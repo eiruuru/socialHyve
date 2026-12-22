@@ -232,7 +232,7 @@ export function ClientsPanel() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Each client has its own calendar, social links, and approval workflow. Switch clients from the sidebar dropdown.
+        Each client has their own pages, calendar and approvals.
       </p>
 
       {canManageClients && (

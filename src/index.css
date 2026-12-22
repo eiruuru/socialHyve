@@ -157,3 +157,8 @@
     min-height: -webkit-fill-available;
   }
 }
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--ink);
+}

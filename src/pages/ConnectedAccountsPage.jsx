@@ -11,17 +11,19 @@ import {
 } from '@/lib/posts';
 import { useClient } from '@/lib/clientContext';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { PlatformChip } from '@/components/brand/PlatformChip';
 import { SocialPageAvatar } from '@/components/brand/SocialPageAvatar';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { MoreHorizontal, Plus } from 'lucide-react';
+import { EmptyHiveState } from '@/components/EmptyHiveState';
+import { AppPage, PageBand } from '@/components/shell/AppPage';
+import { Menu, menuItemClass } from '@/components/shell/Menu';
+import { cn } from '@/lib/utils';
 import { AccountPickerModal } from '@/features/settings/AccountPickerModal';
 import { AssignAccountsModal } from '@/features/settings/AssignAccountsModal';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/lib/toast';
 
 export default function ConnectedAccountsPage() {
-  useDocumentMeta({ title: 'Social links', description: PAGE_DESCRIPTIONS.socialLinks });
+  useDocumentMeta({ title: 'Pages', description: PAGE_DESCRIPTIONS.socialLinks });
   const { activeClient } = useClient();
   const queryClient = useQueryClient();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -44,9 +46,9 @@ export default function ConnectedAccountsPage() {
       ? `@${acc.username || acc.name}`
       : acc.name;
     if (!await confirm({
-      title: `Unassign ${label}?`,
-      description: `Remove this page from ${activeClient?.name || 'this client'}. It stays in your organization pool.`,
-      confirmLabel: 'Unassign',
+      title: `Remove ${label}?`,
+      description: `${activeClient?.name || 'This client'} can no longer post to it. You can add it back any time.`,
+      confirmLabel: 'Remove',
       variant: 'destructive',
     })) return;
     setBusy(true);
@@ -55,7 +57,7 @@ export default function ConnectedAccountsPage() {
       await refetch();
       await queryClient.invalidateQueries({ queryKey: ['workspace-meta-pages'] });
     } catch (err) {
-      showToast({ title: 'Could not unassign', description: err.message, variant: 'error' });
+      showToast({ title: 'Could not remove it', description: err.message, variant: 'error' });
     } finally {
       setBusy(false);
     }
@@ -63,9 +65,9 @@ export default function ConnectedAccountsPage() {
 
   const unassignAll = async () => {
     if (!await confirm({
-      title: 'Unassign all pages?',
+      title: 'Remove all pages?',
       description: `Remove all assigned pages from ${activeClient?.name || 'this client'}.`,
-      confirmLabel: 'Unassign all',
+      confirmLabel: 'Remove all',
       variant: 'destructive',
     })) return;
     setBusy(true);
@@ -74,7 +76,7 @@ export default function ConnectedAccountsPage() {
       await refetch();
       await queryClient.invalidateQueries({ queryKey: ['workspace-meta-pages'] });
     } catch (err) {
-      showToast({ title: 'Could not unassign pages', description: err.message, variant: 'error' });
+      showToast({ title: 'Could not remove the pages', description: err.message, variant: 'error' });
     } finally {
       setBusy(false);
     }
@@ -90,106 +92,79 @@ export default function ConnectedAccountsPage() {
       });
       await refetch();
     } catch (err) {
-      showToast({ title: 'Could not set default', description: err.message, variant: 'error' });
+      showToast({ title: 'That did not save', description: err.message, variant: 'error' });
     } finally {
       setBusy(false);
     }
   };
 
-  const renderAccountRow = (acc, platform) => {
-    const label = platform === 'instagram' ? `@${acc.username || acc.name}` : acc.name;
-    return (
-      <div key={acc.id} className="flex items-center justify-between gap-3 rounded-md border p-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <SocialPageAvatar
-            platform={platform}
-            profilePictureUrl={acc.profile_picture_url}
-          />
-          <div className="min-w-0 flex-1 space-y-1">
-            <PlatformChip platform={platform} className="w-fit" />
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-medium">{label}</span>
-              {acc.is_primary && <Badge variant="published">Default</Badge>}
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {!acc.is_primary && (
-            <Button variant="outline" size="sm" onClick={() => setDefault(acc.id)} disabled={busy}>
-              Set default
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-red-700 hover:bg-red-50 hover:text-red-800"
-            onClick={() => unassign(acc)}
-            disabled={busy}
-          >
-            Unassign
-          </Button>
-        </div>
-      </div>
-    );
-  };
+  const groups = [['facebook', 'Facebook pages', fbAccounts], ['instagram', 'Instagram accounts', igAccounts]];
+  const name = activeClient?.name || 'this client';
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold">Social Links</h2>
-        <p className="text-muted-foreground">
-          Assign Facebook Pages and Instagram accounts to {activeClient?.name || 'this client'}.
-          Connect new pages in{' '}
-          <Link to="/app/settings/account?tab=meta" className="underline">Settings → Meta Accounts</Link>.
-        </p>
-      </div>
+    <AppPage>
+      <PageBand
+        title="Pages"
+        subtitle={`Where ${name} posts. The usual one is picked for every new post.`}
+        actions={(
+          <>
+            <Button onClick={() => setAssignOpen(true)} disabled={busy || !activeClient?.id}><Plus className="h-4 w-4" aria-hidden /> Add a page</Button>
+            {hasAccounts ? (
+              <Menu
+                align="right"
+                label="More for these pages"
+                trigger={(props) => <Button {...props} size="icon" variant="outline-light" aria-label="More for these pages"><MoreHorizontal className="h-5 w-5" /></Button>}
+              >
+                {(close) => (
+                  <>
+                    <button type="button" className={menuItemClass} onClick={() => { close(); setPickerOpen(true); }}>Choose the usual pages</button>
+                    <button type="button" className={cn(menuItemClass, 'text-rust')} onClick={() => { close(); unassignAll(); }}>Remove all from {name}</button>
+                  </>
+                )}
+              </Menu>
+            ) : null}
+          </>
+        )}
+      />
 
-      {isError && (
-        <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">
-          Could not load connected accounts: {queryError?.message || 'Unknown error'}
+      {isError ? <p role="alert" className="rounded-[20px] bg-rust-pale px-5 py-4 text-rust">The pages could not be loaded: {queryError?.message || 'unknown error'}</p> : null}
+
+      {isLoading ? <div className="h-40 rounded-[20px] bg-neutral-100" aria-label="Loading pages" /> : hasAccounts ? (
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          {groups.map(([platform, title, list]) => (
+            <section key={platform}>
+              <h2 className="mb-3 font-display text-xl font-semibold">{title}</h2>
+              {list.length ? (
+                <ul className="divide-y divide-neutral-200 rounded-[20px] border border-neutral-200 bg-white">
+                  {list.map((account) => (
+                    <li key={account.id} className="flex flex-wrap items-center gap-3 p-4">
+                      <SocialPageAvatar platform={platform} profilePictureUrl={account.profile_picture_url} />
+                      <span className="min-w-0 flex-1 basis-32">
+                        <span className="block truncate font-semibold">{platform === 'instagram' ? `@${account.username || account.name}` : account.name}</span>
+                        <span className="block text-sm text-neutral-500">{account.is_primary ? 'Usual page' : 'Extra page'}</span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        {account.is_primary ? null : <Button variant="outline" size="sm" onClick={() => setDefault(account.id)} disabled={busy}>Make usual</Button>}
+                        <Button variant="ghost" size="sm" onClick={() => unassign(account)} disabled={busy}>Remove</Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="rounded-[20px] border border-dashed border-neutral-300 px-5 py-8 text-center text-neutral-500">None yet.</p>}
+            </section>
+          ))}
         </div>
-      )}
+      ) : !isError ? (
+        <EmptyHiveState
+          title={`${name} has no pages yet`}
+          description="Add one from the pages your Facebook login can reach."
+          action={<Button onClick={() => setAssignOpen(true)} disabled={!activeClient?.id}>Add a page</Button>}
+        />
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Assigned pages</CardTitle>
-          <CardDescription>
-            Pages assigned here are used when publishing for this client.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setAssignOpen(true)} disabled={busy || !activeClient?.id}>
-              Assign from pool
-            </Button>
-            {hasAccounts && (
-              <>
-                <Button variant="outline" onClick={() => setPickerOpen(true)} disabled={busy}>
-                  Choose defaults
-                </Button>
-                <Button variant="outline" onClick={unassignAll} disabled={busy}>
-                  Unassign all
-                </Button>
-              </>
-            )}
-          </div>
-
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading accounts...</p>
-          ) : (
-            <div className="space-y-3">
-              {fbAccounts.map((acc) => renderAccountRow(acc, 'facebook'))}
-              {igAccounts.map((acc) => renderAccountRow(acc, 'instagram'))}
-              {!accounts.length && (
-                <p className="text-sm text-muted-foreground">
-                  No pages assigned yet. Assign pages from your organization pool or connect new ones under{' '}
-                  <Link to="/app/settings/account?tab=meta" className="underline">Settings → Meta Accounts</Link>.
-                </p>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <p className="text-sm text-neutral-500">
+        Is a page missing from the list? <Link to="/app/settings/account?tab=meta" className="font-semibold text-honey-dark underline underline-offset-4">Check the Facebook login</Link>
+      </p>
 
       <AssignAccountsModal
         open={assignOpen}
@@ -209,6 +184,6 @@ export default function ConnectedAccountsPage() {
         onSaved={refetch}
       />
       {confirmDialog}
-    </div>
+    </AppPage>
   );
 }

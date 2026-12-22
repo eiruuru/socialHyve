@@ -35,7 +35,6 @@ const AccountSettingsPage = lazyWithRetry(() => import('@/pages/AccountSettingsP
 const ClientsPage = lazyWithRetry(() => import('@/pages/ClientsPage'));
 const TeamPage = lazyWithRetry(() => import('@/pages/TeamPage'));
 const ClientMembersPage = lazyWithRetry(() => import('@/pages/ClientMembersPage'));
-const ClientReviewPage = lazyWithRetry(() => import('@/pages/ClientReviewPage'));
 const HelpPage = lazyWithRetry(() => import('@/pages/HelpPage'));
 const AdminLayout = lazyWithRetry(() => import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 const AdminDashboardPage = lazyWithRetry(() => import('@/pages/admin/AdminDashboardPage'));
@@ -110,7 +109,7 @@ export const router = createBrowserRouter([
               { path: 'posts/:id/*', element: lazyElement(PostPageSwitch) },
               { path: 'clients', element: guardedElement(ClientsPage) },
               { path: 'clients/:clientId/members', element: guardedElement(ClientMembersPage) },
-              { path: 'client/:clientId/review', element: lazyElement(ClientReviewPage) },
+              { path: 'client/:clientId/review', element: <Navigate to="/app/home" replace /> },
               { path: 'team', element: guardedElement(TeamPage) },
               { path: 'settings/account', element: lazyElement(AccountSettingsPage) },
               { path: 'settings/meta', element: guardedElement(MetaConnectionPage) },

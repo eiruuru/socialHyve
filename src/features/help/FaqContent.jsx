@@ -779,7 +779,7 @@ export function FaqContent({ className, defaultSectionIndex = 0 }) {
               <span
                 className={cn(
                   'mt-0.5 hidden text-xs leading-snug lg:block',
-                  isActive ? 'text-white/85' : 'text-muted-foreground',
+                  isActive ? 'text-ink/80' : 'text-muted-foreground',
                 )}
               >
                 {item.summary}

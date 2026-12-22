@@ -9,13 +9,11 @@ function isClientAllowedPath(pathname, membership) {
   if (pathname === '/app' || pathname === '/app/') return true;
   if (pathname === '/app/settings/account') return true;
   if (pathname === '/app/help') return true;
+  if (pathname === '/app/home') return true;
 
   const qaAccess = hasCreativesQaAccess(membership);
   const guestAccess = hasGuestAccess(membership);
 
-  if (pathname.startsWith('/app/client/') && pathname.endsWith('/review')) {
-    return qaAccess;
-  }
 
   if (pathname === '/app/queue') return qaAccess;
   if (pathname === '/app/calendar') return qaAccess || guestAccess;
@@ -23,14 +21,6 @@ function isClientAllowedPath(pathname, membership) {
   if (/^\/app\/posts\/[^/]+$/.test(pathname)) return qaAccess || guestAccess;
 
   return false;
-}
-
-function getClientDefaultPath(membership) {
-  if (hasCreativesQaAccess(membership)) {
-    const clientId = membership.clientMemberships?.[0]?.clientId;
-    return clientId ? `/app/client/${clientId}/review` : '/app/calendar';
-  }
-  return '/app/calendar';
 }
 
 export function ClientOnlyRedirect() {
@@ -43,10 +33,8 @@ export function ClientOnlyRedirect() {
   useEffect(() => {
     if (loading || clientsLoading || !isClientOnly) return;
 
-    const defaultPath = getClientDefaultPath(membership);
-
     if (!isClientAllowedPath(location.pathname, membership)) {
-      navigate(defaultPath, { replace: true });
+      navigate('/app/home', { replace: true });
     }
   }, [membership, isClientOnly, clientMemberships, loading, clientsLoading, location.pathname, navigate]);
 

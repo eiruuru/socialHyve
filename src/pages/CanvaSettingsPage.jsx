@@ -12,10 +12,12 @@ import { getActiveClientId, useClient } from '@/lib/clientContext';
 import { useMembership } from '@/lib/membershipContext';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AppPage, PageBand } from '@/components/shell/AppPage';
+import { CanvaDesignWall } from '@/features/integrations/canva/CanvaDesignWall';
+import { cn } from '@/lib/utils';
 
 export default function CanvaSettingsPage() {
-  useDocumentMeta({ title: 'Canva integration', description: PAGE_DESCRIPTIONS.canva });
+  useDocumentMeta({ title: 'Canva', description: PAGE_DESCRIPTIONS.canva });
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -66,72 +68,52 @@ export default function CanvaSettingsPage() {
     refetch();
   };
 
-  const showConnected = !!connection;
-  const showSuccessBanner = connected === 'canva' && showConnected;
+  const name = activeClient?.name || 'this client';
 
   if (!canUseCanva) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="font-display text-2xl font-bold">Canva Integration</h2>
-          <p className="text-muted-foreground">Import designs from Canva into your posts</p>
-        </div>
+      <AppPage>
+        <PageBand title="Canva" subtitle="Bring designs straight from Canva into your posts." />
         <UpgradeToProBanner feature="Canva import" />
-      </div>
+      </AppPage>
     );
   }
 
+  const notice = error
+    ? { text: `Canva could not be connected: ${decodeURIComponent(error)}`, bad: true }
+    : connected === 'canva' && connection
+      ? { text: `Canva is connected for ${name}.` }
+      : connected === 'canva' && !isLoading && !isFetching
+        ? { text: 'Canva said yes, but the connection was not saved. Please try once more.', bad: true }
+        : null;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold">Canva Integration</h2>
-        <p className="text-muted-foreground">Connect Canva for {activeClient?.name || 'this client'}</p>
-      </div>
-
-      {showSuccessBanner && (
-        <div className="rounded-md bg-green-50 p-4 text-sm text-green-700">
-          Canva connected successfully.
-          <button type="button" className="ml-2 underline" onClick={dismissBanner}>Dismiss</button>
+    <AppPage>
+      <PageBand
+        title="Canva"
+        subtitle={isLoading ? 'Checking the connection…' : connection
+          ? `Connected for ${name}. Pick designs right inside a post.`
+          : `Connect ${name} to pick their designs right inside a post.`}
+        actions={isLoading ? null : connection ? (
+          <Button variant="outline-light" onClick={disconnect}>Disconnect</Button>
+        ) : <Button onClick={connectCanva} disabled={!clientId}>Connect Canva</Button>}
+      />
+      {notice ? (
+        <div role="status" className={cn('flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-5 py-3 font-medium', notice.bad ? 'bg-rust-pale text-rust' : 'bg-moss-pale text-moss')}>
+          {notice.text}
+          <button type="button" className="min-h-10 underline underline-offset-4" onClick={dismissBanner}>Got it</button>
         </div>
+      ) : null}
+      {connection ? <CanvaDesignWall clientId={clientId} /> : (
+        <ol className="grid gap-px overflow-hidden rounded-[20px] border border-neutral-200 bg-neutral-200 md:grid-cols-3">
+          {['Connect the Canva account that holds this client\'s designs.', 'In a post, choose Add from Canva and pick a design.', 'It lands in the post at full size. Swap it any time.'].map((step, i) => (
+            <li key={step} className="bg-white p-5 md:p-6">
+              <span className="font-mono text-sm text-neutral-500">{i + 1}</span>
+              <p className="mt-2 text-[15px] font-medium">{step}</p>
+            </li>
+          ))}
+        </ol>
       )}
-      {connected === 'canva' && !isLoading && !isFetching && !showConnected && (
-        <div className="rounded-md bg-amber-50 p-4 text-sm text-amber-800">
-          Authorization completed but no connection was saved. Try connecting again, or check that a client is selected.
-          <button type="button" className="ml-2 underline" onClick={dismissBanner}>Dismiss</button>
-        </div>
-      )}
-      {error && (
-        <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">
-          Connection error: {decodeURIComponent(error)}
-          <button type="button" className="ml-2 underline" onClick={dismissBanner}>Dismiss</button>
-        </div>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Canva Connect</CardTitle>
-          <CardDescription>
-            Browse your Canva designs and export them as post attachments
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!clientId ? (
-            <p className="text-sm text-muted-foreground">Select a client in the sidebar to connect Canva.</p>
-          ) : isLoading || isFetching ? (
-            <p className="text-sm text-muted-foreground">Loading...</p>
-          ) : showConnected ? (
-            <div className="space-y-3">
-              <p className="text-sm text-green-700">Canva is connected</p>
-              <p className="text-xs text-muted-foreground">
-                Token expires: {new Date(connection.token_expires_at).toLocaleString()}
-              </p>
-              <Button variant="outline" onClick={disconnect}>Disconnect Canva</Button>
-            </div>
-          ) : (
-            <Button onClick={connectCanva}>Connect Canva</Button>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    </AppPage>
   );
 }

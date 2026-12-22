@@ -1,3 +1,4 @@
+import { PageBand } from '@/components/shell/AppPage';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -260,13 +261,13 @@ export default function ClientMembersPage() {
   return (
     <div className="min-w-0 space-y-6 overflow-x-hidden">
       {confirmDialog}
-      <div>
-        <Button variant="ghost" size="sm" asChild className="mb-2 -ml-2">
-          <Link to="/app/settings/account?tab=clients">← Clients</Link>
-        </Button>
-        <h2 className="font-display text-2xl font-bold">{client?.name || 'Client'} members</h2>
-        <p className="text-muted-foreground">Add or invite Creatives QA and Guests to review and approve posts</p>
-      </div>
+      <PageBand
+        back={(
+          <Link to="/app/settings/account?tab=clients" className="mb-3 inline-flex min-h-10 items-center text-sm font-semibold text-white/75 hover:text-white">Back to clients</Link>
+        )}
+        title={`People at ${client?.name || 'this client'}`}
+        subtitle="Reviewers can approve, ask for changes and pick times. Guests can only look."
+      />
 
       <Card>
         <CardHeader>

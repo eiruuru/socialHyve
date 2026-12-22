@@ -82,8 +82,8 @@ export function PendingClientInviteNotifier() {
                     showToast({
                       title: `Joined ${clientName}`,
                       description: isCreativesQaRole(invite.role)
-                        ? 'You can review posts from the sidebar.'
-                        : 'You can view their calendar from the sidebar.',
+                        ? 'You can review posts from Home.'
+                        : 'You can view their calendar from Home.',
                       variant: 'success',
                     });
                     if (result?.redirectTo) {

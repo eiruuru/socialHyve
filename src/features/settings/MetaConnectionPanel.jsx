@@ -18,7 +18,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { IconTooltip } from '@/components/ui/IconTooltip';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/lib/toast';
-import { sessionsNeedInteractionsReconnect } from '@/lib/metaScopes';
 
 const RENEW_WITHIN_DAYS = 14;
 

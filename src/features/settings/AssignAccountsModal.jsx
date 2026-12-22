@@ -71,7 +71,7 @@ export function AssignAccountsModal({
           <p className="text-sm text-muted-foreground">Loading available pages...</p>
         ) : pages.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No unassigned pages available. Connect more pages under Settings → Meta Accounts first.
+            Every connected page already has a client. Connect more in Settings, Facebook login.
           </p>
         ) : (
           <div className="max-h-80 space-y-2 overflow-y-auto">

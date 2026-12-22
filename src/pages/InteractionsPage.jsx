@@ -277,7 +277,7 @@ export default function InteractionsPage() {
       {needsReconnect && (
         <div className="rounded-hyve-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           Reconnect Meta with updated permissions to enable comments and messaging.{' '}
-          <Link to="/app/settings/account?tab=meta" className="underline">Open Meta Accounts</Link>
+          <Link to="/app/settings/account?tab=meta" className="underline">Open the Facebook login</Link>
         </div>
       )}
 

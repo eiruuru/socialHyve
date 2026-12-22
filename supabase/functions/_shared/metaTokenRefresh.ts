@@ -76,6 +76,7 @@ export function decideUserTokenAction({
   dataAccessExpiresAt = null,
   issuedAt = null,
   refreshedAt = null,
+  business = false,
   now = Date.now(),
 }: {
   isValid?: boolean | null;
@@ -83,6 +84,7 @@ export function decideUserTokenAction({
   dataAccessExpiresAt?: number | null;
   issuedAt?: number | null;
   refreshedAt?: string | null;
+  business?: boolean;
   now?: number;
 } = {}): UserTokenAction {
   if (isValid === false) {
@@ -102,6 +104,8 @@ export function decideUserTokenAction({
   if (isWithinRefreshWindow(expiresAt, now) || isWithinRefreshWindow(dataAccessExpiresAt, now)) {
     return { action: 'exchange', reason: 'expires_soon' };
   }
+  // A system user's token lasts until it is removed; trading it in early gains nothing.
+  if (business) return { action: 'keep', reason: 'business' };
 
   const refreshedMs = refreshedAt ? new Date(refreshedAt).getTime() : null;
   const stale = refreshedMs == null || Number.isNaN(refreshedMs) || now - refreshedMs >= TOKEN_REFRESH_INTERVAL_MS;

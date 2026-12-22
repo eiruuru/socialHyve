@@ -297,12 +297,27 @@ function demoDesigns(clientId) {
   });
 }
 
+/* In the demo any token works, and every page moves to the portfolio. */
+function connectBusiness() {
+  const [login] = table('workspace_meta_sessions');
+  let business = table('workspace_meta_sessions').find((row) => row.kind === 'business');
+  if (!business) {
+    business = { ...login, id: crypto.randomUUID(), kind: 'business', meta_user_id: 'demo-business', meta_user_name: 'socialHyve posting', token_expires_at: null };
+    table('workspace_meta_sessions').push(business);
+  }
+  const accounts = table('social_accounts');
+  accounts.forEach((row) => { row.meta_session_id = business.id; row.token_expires_at = null; });
+  save();
+  return { accounts: accounts.length, expiresAt: null };
+}
+
 function serverFunction(name, body = {}) {
   load();
   switch (name) {
     case 'publish-post': return publish(body.postId);
     case 'generate-caption': return { captions: demoCaptions(body) };
     case 'canva-list-designs': return { designs: demoDesigns(body.clientId) };
+    case 'meta-connect-business': return connectBusiness();
     case 'meta-search-locations': return { locations: [], results: [] };
     case 'create-notifications':
     case 'send-workflow-email':

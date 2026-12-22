@@ -81,7 +81,7 @@ export function buildDemoDb() {
     ],
     client_invites: [], organization_invites: [], manager_client_assignments: [], platform_admins: [],
     workspace_meta_sessions: [{
-      id: id('0012', 1), workspace_id: DEMO_ORG_ID, meta_user_id: 'demo', meta_user_name: owner.name, connection_status: 'connected',
+      id: id('0012', 1), workspace_id: DEMO_ORG_ID, kind: 'login', meta_user_id: 'demo', meta_user_name: owner.name, connection_status: 'connected',
       token_expires_at: iso(52 * DAY), updated_at: iso(-DAY), last_checked_at: iso(-DAY), granted_scopes: [], last_refresh_error: null,
     }],
     canva_connections: [{ id: id('0013', 1), workspace_id: DEMO_ORG_ID, client_id: DEMO_CLIENTS.tidal, token_expires_at: iso(DAY), created_at: iso(-90 * DAY) }],

@@ -103,3 +103,10 @@ test('renewal reminders go out once at 14, 7, 3 and 1 days', () => {
   assert.deepEqual(sent, [14, 7, 3, 1]);
   assert.equal(renewalReminderDays({ dataAccessExpiresAt: null, now: NOW }), null);
 });
+
+test('a Business connection that never expires is left alone', () => {
+  const old = { isValid: true, expiresAt: 0, issuedAt: secondsFrom(NOW - 300 * DAY), refreshedAt: null, business: true, now: NOW };
+  assert.deepEqual(decideUserTokenAction(old), { action: 'keep', reason: 'business' });
+  assert.equal(decideUserTokenAction({ ...old, isValid: false }).action, 'reconnect');
+  assert.equal(decideUserTokenAction({ ...old, expiresAt: secondsFrom(NOW + 5 * DAY) }).action, 'exchange');
+});

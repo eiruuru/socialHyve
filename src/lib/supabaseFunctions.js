@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 
 const FUNCTION_MAP = {
   metaOAuthStart: 'meta-oauth-start',
+  metaConnectBusiness: 'meta-connect-business',
   metaOAuthCallback: 'meta-oauth-callback',
   canvaOAuthStart: 'canva-oauth-start',
   canvaOAuthCallback: 'canva-oauth-callback',

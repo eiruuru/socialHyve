@@ -266,12 +266,12 @@ async function ensurePageAccessToken(
   const metaSessionId = String(account.meta_session_id || '');
 
   if (!pageId) {
-    throw new Error('Missing Page credentials. Reconnect Meta in Account → Meta Accounts.');
+    throw new Error('Missing Page credentials. Connect Facebook again in Settings.');
   }
 
   const stored = await readToken((account.page_access_token || account.access_token) as string);
   if (!stored) {
-    throw new Error('Missing Page credentials. Reconnect Meta in Account → Meta Accounts.');
+    throw new Error('Missing Page credentials. Connect Facebook again in Settings.');
   }
 
   const storedInfo = await debugTokenInfo(stored, APP_ACCESS_TOKEN);
@@ -279,7 +279,7 @@ async function ensurePageAccessToken(
   if (storedInfo.type === 'PAGE' && storedInfo.profileId && storedInfo.profileId !== pageId) {
     throw new Error(
       `Stored token belongs to a different Facebook Page (${storedInfo.profileId}). ` +
-      'Reconnect Meta in Account → Meta Accounts.',
+      'Connect Facebook again in Settings.',
     );
   }
 
@@ -289,20 +289,20 @@ async function ensurePageAccessToken(
 
   if (storedInfo.type === 'USER') {
     throw new Error(
-      'Page token is missing or outdated. Reconnect Meta in Account → Meta Accounts.',
+      'Page token is missing or outdated. Connect Facebook again in Settings.',
     );
   }
 
   if (!metaSessionId) {
     throw new Error(
-      'Facebook Page token expired. Reconnect Meta in Account → Meta Accounts.',
+      'Facebook Page token expired. Connect Facebook again in Settings.',
     );
   }
 
   const userToken = await getMetaSessionUserToken(service, metaSessionId);
   if (!userToken) {
     throw new Error(
-      'Facebook Page token expired. Reconnect Meta in Account → Meta Accounts.',
+      'Facebook Page token expired. Connect Facebook again in Settings.',
     );
   }
 
@@ -310,7 +310,7 @@ async function ensurePageAccessToken(
   if (!pageGranted) {
     throw new Error(
       `Facebook Page ${pageId} is not authorized for this Meta login. ` +
-      'Reconnect that Facebook account in Account → Meta Accounts.',
+      'Connect that Facebook account again in Settings.',
     );
   }
 
@@ -318,7 +318,7 @@ async function ensurePageAccessToken(
   const resolvedInfo = await debugTokenInfo(pageToken, APP_ACCESS_TOKEN);
   if (!isValidPageTokenFor(resolvedInfo, pageId)) {
     throw new Error(
-      'Facebook returned an invalid Page token. Reconnect Meta in Account → Meta Accounts.',
+      'Facebook returned an invalid Page token. Connect Facebook again in Settings.',
     );
   }
 

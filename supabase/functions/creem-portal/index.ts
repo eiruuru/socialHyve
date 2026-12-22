@@ -1,4 +1,4 @@
-import { assertBillingAdmin } from '../_shared/billing.ts';
+import { assertWorkspaceAdmin } from '../_shared/billing.ts';
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
 import { creemFetch, getCreemConfig } from '../_shared/creem.ts';
 import { getOrganizationForUser, getServiceClient, requireUser } from '../_shared/supabase.ts';
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     const org = await getOrganizationForUser(supabase, user.id);
     if (!org?.id) return jsonResponse({ error: 'Organization not found' }, 404);
     const service = getServiceClient();
-    await assertBillingAdmin(service, user.id, org.id);
+    await assertWorkspaceAdmin(service, user.id, org.id);
 
     const { data } = await service.from('organizations').select('creem_customer_id').eq('id', org.id).maybeSingle();
     if (!data?.creem_customer_id) {

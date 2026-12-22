@@ -1,4 +1,4 @@
-import { assertBillingAdmin } from '../_shared/billing.ts';
+import { assertWorkspaceAdmin } from '../_shared/billing.ts';
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
 import {
   creemFetch,
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     if (!org?.id) return jsonResponse({ error: 'Organization not found' }, 404);
 
     const service = getServiceClient();
-    await assertBillingAdmin(service, user.id, org.id);
+    await assertWorkspaceAdmin(service, user.id, org.id);
 
     // Somebody who already pays moves to the other plan. A second checkout would bill them twice.
     const { data: current } = await service

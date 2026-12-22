@@ -1,13 +1,11 @@
 import { handleOptions, redirectResponse } from '../_shared/cors.ts';
 import { getServiceClient, META_GRAPH } from '../_shared/supabase.ts';
-import { encryptAccountTokenFields } from '../_shared/accountTokens.ts';
+import { fetchMetaName, saveMetaPages, saveMetaSession } from '../_shared/metaConnect.ts';
 import {
   debugTokenInfo,
-  debugTokenType,
   fetchGrantedPages,
   getGrantedScopes,
   getGrantedScopesArray,
-  resolvePageAccessToken,
 } from '../_shared/metaPages.ts';
 import { releaseHeldPublishJobs } from '../_shared/publishRecovery.ts';
 
@@ -43,15 +41,6 @@ async function getLongLivedToken(shortToken: string): Promise<{ token: string; e
   const data = await res.json();
   if (data.error) throw new Error(data.error.message);
   return { token: data.access_token, expiresIn: data.expires_in || 5184000 };
-}
-
-async function fetchMetaUserName(userToken: string): Promise<string> {
-  const res = await fetch(
-    `${META_GRAPH}/me?fields=name&access_token=${encodeURIComponent(userToken)}`,
-  );
-  const data = await res.json();
-  if (data.error) return 'Facebook account';
-  return (data.name as string) || 'Facebook account';
 }
 
 Deno.serve(async (req) => {
@@ -108,104 +97,18 @@ Deno.serve(async (req) => {
       throw new Error('Could not resolve Facebook user id from OAuth token.');
     }
 
-    const metaUserName = await fetchMetaUserName(longToken);
-    const encryptedUserToken = await encryptAccountTokenFields({ user_access_token: longToken });
-    const scopeList = await getGrantedScopesArray(longToken, appAccessToken);
-
-    const { data: sessionRow, error: sessionErr } = await service
-      .from('workspace_meta_sessions')
-      .upsert({
-        workspace_id: workspaceId,
-        meta_user_id: metaUserId,
-        meta_user_name: metaUserName,
-        user_access_token: encryptedUserToken.user_access_token,
-        token_expires_at: tokenExpiresAt,
-        granted_scopes: scopeList,
-        connection_status: 'connected',
-        last_refresh_error: null,
-        last_checked_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'workspace_id,meta_user_id' })
-      .select('id')
-      .single();
-
-    if (sessionErr || !sessionRow) throw sessionErr || new Error('Failed to save Meta session');
-
-    const metaSessionId = sessionRow.id as string;
-
-    for (const page of pages) {
-      const pagePictureUrl = page.picture?.data?.url || null;
-
-      let pageToken = page.access_token!;
-      const pageTokenType = await debugTokenType(pageToken, appAccessToken);
-      if (pageTokenType !== 'PAGE') {
-        pageToken = await resolvePageAccessToken(page.id, longToken, appAccessToken);
-      }
-
-      const tokenFields = await encryptAccountTokenFields({
-        access_token: pageToken,
-        page_access_token: pageToken,
-      });
-
-      const { error: fbErr } = await service.from('social_accounts').upsert({
-        workspace_id: workspaceId,
-        meta_session_id: metaSessionId,
-        platform: 'facebook',
-        external_id: page.id,
-        name: page.name,
-        username: page.name,
-        profile_picture_url: pagePictureUrl,
-        ...tokenFields,
-        page_id: page.id,
-        token_expires_at: tokenExpiresAt,
-      }, { onConflict: 'workspace_id,platform,external_id' });
-      if (fbErr) throw fbErr;
-
-      const igAccount = page.instagram_business_account;
-      if (igAccount?.id) {
-        const igRes = await fetch(
-          `${META_GRAPH}/${igAccount.id}?fields=id,username,profile_picture_url&access_token=${pageToken}`,
-        );
-        // The page's own link is enough to publish, so a failed profile
-        // lookup must not store an account without an id.
-        const igData = await igRes.json().catch(() => ({}));
-        const igUserId = String(igAccount.id);
-
-        const igTokenFields = await encryptAccountTokenFields({
-          access_token: pageToken,
-          page_access_token: pageToken,
-        });
-
-        const profile = igData.error || !igData.username ? {} : {
-          name: igData.username,
-          username: igData.username,
-          profile_picture_url: igData.profile_picture_url || null,
-        };
-        const { data: knownIg } = await service.from('social_accounts')
-          .select('id')
-          .eq('workspace_id', workspaceId)
-          .eq('platform', 'instagram')
-          .eq('external_id', igUserId)
-          .maybeSingle();
-
-        const { error: igErr } = await service.from('social_accounts').upsert({
-          workspace_id: workspaceId,
-          meta_session_id: metaSessionId,
-          platform: 'instagram',
-          external_id: igUserId,
-          ...(knownIg ? {} : { name: `Instagram ${igUserId}` }),
-          ...profile,
-          ...igTokenFields,
-          page_id: page.id,
-          ig_user_id: igUserId,
-          token_expires_at: tokenExpiresAt,
-        }, { onConflict: 'workspace_id,platform,external_id' });
-        if (igErr) throw igErr;
-      }
-    }
-
-    // Pages left out of this login are kept, with their client links and posts.
-    // They keep their old token and are only removed when someone disconnects.
+    const sessionId = await saveMetaSession(service, {
+      workspaceId,
+      kind: 'login',
+      metaUserId,
+      name: await fetchMetaName(longToken, 'Facebook account'),
+      token: longToken,
+      expiresAt: tokenExpiresAt,
+      scopes: await getGrantedScopesArray(longToken, appAccessToken),
+    });
+    await saveMetaPages(service, {
+      workspaceId, sessionId, kind: 'login', pages, token: longToken, appAccessToken, expiresAt: tokenExpiresAt,
+    });
 
     try {
       await releaseHeldPublishJobs(service, workspaceId);

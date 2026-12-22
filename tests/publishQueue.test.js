@@ -64,7 +64,7 @@ test('token errors stay queued without using the normal attempt budget', () => {
   const now = Date.parse('2026-09-15T00:00:00.000Z');
   const scheduledAt = '2026-09-14T00:00:00.000Z';
   const first = decidePublishFailure({
-    errors: ['Facebook: Facebook Page token expired. Reconnect Meta in Account → Meta Accounts.'],
+    errors: ['Facebook: Facebook gave no page access. Connect Facebook again in Settings.'],
     attempts: 0,
     scheduledAt,
     lastError: null,

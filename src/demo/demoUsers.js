@@ -1,5 +1,6 @@
 /** People you can be in demo mode. Each one is a separate pretend login with its own role. */
 export const DEMO_ORG_ID = '5d3e0000-0000-4000-8000-000000000001';
+export const DEMO_REVIEW_TOKEN = 'demo-review-link-for-tidal-coffee';
 export const DEMO_CLIENTS = {
   tidal: '5d3e0000-0000-4000-8000-0000000000c1',
   fern: '5d3e0000-0000-4000-8000-0000000000c2',

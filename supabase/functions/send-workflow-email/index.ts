@@ -84,13 +84,13 @@ Deno.serve(async (req) => {
       for (const profile of profiles || []) {
         if (!profile.email || !shouldNotify(profile, event)) continue;
         const html = `
-          <div style="font-family: Inter, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
-            <h2 style="font-family: Baloo 2, sans-serif;">${EVENT_LABELS[event]}</h2>
+          <div style="font-family: Manrope, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
+            <h2 style="font-family: Outfit, sans-serif;">${EVENT_LABELS[event]}</h2>
             <p><strong>${accountName}</strong> ${renewal
               ? 'needs a quick renewal to keep scheduled posts going out.'
               : 'needs to be reconnected before scheduled posts can publish.'}</p>
             <p>${detail}</p>
-            <p><a href="${link}" style="display:inline-block;background:#F6A600;color:#1a1a1a;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">${renewal ? 'Renew now' : 'Reconnect Facebook'}</a></p>
+            <p><a href="${link}" style="display:inline-block;background:#F8C025;color:#1a1a1a;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">${renewal ? 'Renew now' : 'Reconnect Facebook'}</a></p>
           </div>
         `;
         const res = await fetch('https://api.resend.com/emails', {
@@ -131,19 +131,24 @@ Deno.serve(async (req) => {
 
     const postTitle = post.internal_name || (post.caption ? `${post.caption.slice(0, 60)}…` : 'Post');
     const clientName = (post.clients as { name?: string } | null)?.name || 'your client';
-    const safeTitle = escapeHtml(postTitle);
-    const safeClient = escapeHtml(clientName);
-    const link = `${APP_URL}/app/posts/${postId}`;
+    // Our own functions can bring their own words, such as "Ana approved 4 posts".
+    const wording = fromService ? body.wording as { title: string; body: string; href: string } | undefined : undefined;
+    const heading = wording?.title || EVENT_LABELS[event];
+    const text = wording
+      ? escapeHtml(wording.body)
+      : `<strong>${escapeHtml(postTitle)}</strong> for ${escapeHtml(clientName)}: ${EVENT_LABELS[event].toLowerCase()}.`;
+    const link = `${APP_URL}${wording?.href || `/app/posts/${postId}`}`;
+    const subject = (wording?.title || `${EVENT_LABELS[event]}: ${postTitle}`).replace(/[\r\n]+/g, ' ');
     const sent: string[] = [];
 
     for (const profile of profiles || []) {
       if (!profile.email || !shouldNotify(profile, event)) continue;
 
       const html = `
-        <div style="font-family: Inter, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
-          <h2 style="font-family: Baloo 2, sans-serif;">${EVENT_LABELS[event]}</h2>
-          <p><strong>${safeTitle}</strong> for ${safeClient}: ${EVENT_LABELS[event].toLowerCase()}.</p>
-          <p><a href="${link}" style="display:inline-block;background:#F6A600;color:#1a1a1a;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Open post</a></p>
+        <div style="font-family: Manrope, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
+          <h2 style="font-family: Outfit, sans-serif;">${escapeHtml(heading)}</h2>
+          <p>${text}</p>
+          <p><a href="${link}" style="display:inline-block;background:#F8C025;color:#1a1a1a;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Open socialHyve</a></p>
         </div>
       `;
 
@@ -156,7 +161,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           from: INVITE_FROM_EMAIL,
           to: [profile.email],
-          subject: `[socialHyve] ${EVENT_LABELS[event]}: ${postTitle.replace(/[\r\n]+/g, ' ')}`,
+          subject: `[socialHyve] ${subject}`,
           html,
         }),
       });

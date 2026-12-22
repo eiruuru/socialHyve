@@ -98,6 +98,7 @@ export async function invokeWorkflowEmail(
   event: WorkflowEvent,
   postId: string,
   recipientUserIds: string[],
+  wording?: { title: string; body: string; href: string },
 ): Promise<void> {
   if (!recipientUserIds.length) return;
 
@@ -111,7 +112,7 @@ export async function invokeWorkflowEmail(
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ event, postId, recipientUserIds }),
+    body: JSON.stringify({ event, postId, recipientUserIds, wording }),
   }).catch(() => {});
 }
 
@@ -300,4 +301,44 @@ export async function notifyPublishSuccess(
       metadata: { postId: post.id },
     })),
   );
+}
+
+/** Tell the author, whoever shared the link, the client's managers and the admins. */
+export async function notifyReviewAnswer(
+  service: SupabaseClient,
+  answer: {
+    posts: Record<string, unknown>[];
+    name: string;
+    approved: boolean;
+    comment: string;
+    clientName: string;
+    linkCreator: string | null;
+  },
+): Promise<void> {
+  const [first] = answer.posts;
+  const clientId = first.client_id as string;
+  const { data: managers } = await service
+    .from('manager_client_assignments')
+    .select('user_id')
+    .eq('client_id', clientId);
+  const recipients = [...new Set([
+    ...answer.posts.map(getPostAuthorUserId),
+    answer.linkCreator,
+    ...(managers || []).map((row) => row.user_id as string),
+    ...await getOrgAdminUserIds(service, clientId),
+  ])].filter((id): id is string => Boolean(id));
+
+  const single = answer.posts.length === 1;
+  const what = single
+    ? String(first.internal_name || first.caption || 'a post').slice(0, 60)
+    : `${answer.posts.length} posts`;
+  const event = answer.approved ? 'approved' : 'changes_requested';
+  const title = answer.approved ? `${answer.name} approved ${what}` : `${answer.name} asked for changes to ${what}`;
+  const body = answer.comment ? answer.comment.slice(0, 200) : `For ${answer.clientName}`;
+  const href = single ? `/app/posts/${first.id}` : '/app/queue';
+
+  await createInAppNotifications(service, recipients.map((userId) => ({
+    userId, type: 'workflow', event, title, body, href, metadata: { postId: first.id },
+  })));
+  await invokeWorkflowEmail(event, first.id as string, recipients, { title, body, href });
 }

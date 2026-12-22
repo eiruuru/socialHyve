@@ -23,7 +23,8 @@ export function CommentThread({ postId, readOnly = false, teamView = true, names
     enabled: !!postId,
   });
 
-  const authorName = (userId) => {
+  const authorName = ({ user_id: userId, author_name: signedAs }) => {
+    if (signedAs) return signedAs;
     if (userId === user?.id) return 'You';
     return names?.get(userId) || (teamView ? 'Client' : 'The team');
   };
@@ -50,7 +51,7 @@ export function CommentThread({ postId, readOnly = false, teamView = true, names
       {isLoading ? <p className="mt-3 text-sm text-neutral-500">Loading comments…</p> : comments.length ? (
         <ul className="mt-4 space-y-4">
           {comments.map((comment) => {
-            const name = authorName(comment.user_id);
+            const name = authorName(comment);
             return (
               <li key={comment.id} className="flex gap-3">
                 <HexAvatar name={name === 'You' ? user?.user_metadata?.full_name || user?.email || 'You' : name} size={32} />

@@ -2,7 +2,7 @@
  * It answers the same requests the Supabase client makes, from sample data kept in
  * this browser. Nothing here talks to a real server. */
 import { buildDemoDb } from './demoSeed';
-import { DEMO_CLIENTS } from './demoUsers';
+import { DEMO_CLIENTS, DEMO_USERS } from './demoUsers';
 import { DEMO_DB_KEY, demoRole, demoSession, demoUser, exitDemo } from './demoMode';
 
 const RESEED_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
@@ -126,7 +126,7 @@ function embed(rows, tableName, select) {
 }
 
 /* ── what each role can read (a rough copy of the real access rules) ── */
-const TEAM_ONLY = new Set(['organizations', 'organization_members', 'workspaces', 'workspace_meta_sessions', 'canva_connections', 'publish_jobs', 'workspace_events']);
+const TEAM_ONLY = new Set(['organizations', 'organization_members', 'workspaces', 'workspace_meta_sessions', 'canva_connections', 'publish_jobs', 'workspace_events', 'review_links', 'review_link_posts', 'hashtag_sets']);
 const MEMBER_CLIENT = { client: DEMO_CLIENTS.tidal, guest: DEMO_CLIENTS.fern };
 function visible(tableName, rows) {
   const me = demoUser();
@@ -230,6 +230,43 @@ function publish(postId) {
   return { status: 'published' };
 }
 
+/** Same answers as the review-by-token function, for the demo's review links. */
+function reviewLink({ token, action, name, postIds = [], decision, comment }) {
+  const now = new Date().toISOString();
+  const link = table('review_links').find((row) => row.token === token && !row.revoked_at && row.expires_at > now);
+  if (!link) return json({ error: 'This link has ended or was switched off.' }, 404);
+  link.last_opened_at = now;
+  const ids = table('review_link_posts').filter((row) => row.review_link_id === link.id).map((row) => row.post_id);
+  const posts = table('posts').filter((post) => ids.includes(post.id) && post.approval_status !== 'draft');
+  const canAnswer = (post) => post.status === 'draft' && ['pending', 'changes_requested'].includes(post.approval_status);
+  if (action === 'answer') {
+    const answered = posts.filter((post) => postIds.includes(post.id) && canAnswer(post));
+    const approved = decision === 'approve';
+    answered.forEach((post) => {
+      post.approval_status = approved ? 'approved' : 'changes_requested';
+      post.updated_at = now;
+      if (comment) table('post_comments').push({ id: uuid(), post_id: post.id, user_id: null, author_name: name, body: comment, visibility: 'client', created_at: now });
+      table('post_activity').push({ id: uuid(), post_id: post.id, user_id: null, action: 'review_link', detail: `${name} ${approved ? 'approved this' : 'asked for changes'} from a review link`, created_at: now });
+    });
+    const what = answered.length === 1 ? answered[0].internal_name || 'a post' : `${answered.length} posts`;
+    [DEMO_USERS.owner, DEMO_USERS.editor].forEach((person) => table('user_notifications').push({
+      id: uuid(), user_id: person.id, type: 'workflow', event: approved ? 'approved' : 'changes_requested', read_at: null, created_at: now,
+      title: approved ? `${name} approved ${what}` : `${name} asked for changes to ${what}`, body: comment || null,
+      href: answered.length === 1 ? `/app/posts/${answered[0].id}` : '/app/queue',
+    }));
+  }
+  save();
+  return json({
+    client: table('clients').find((client) => client.id === link.client_id)?.name,
+    note: link.note,
+    posts: embed([...posts].sort((a, b) => cmp(a.scheduled_at || '9', b.scheduled_at || '9')), 'posts', '*,post_media(*)').map((post) => ({
+      ...post,
+      can_answer: canAnswer(post),
+      comments: table('post_comments').filter((row) => row.post_id === post.id && row.visibility === 'client'),
+    })),
+  });
+}
+
 function serverFunction(name, body = {}) {
   load();
   switch (name) {
@@ -289,6 +326,10 @@ export async function demoFetch(input, init = {}) {
     return json(null);
   }
   if (path.startsWith('/rest/v1/')) return rest(method, path.split('/')[3], url, headers, bodyText);
-  if (path.startsWith('/functions/v1/')) return json(serverFunction(path.split('/')[3], bodyText ? JSON.parse(bodyText) : {}));
+  if (path.startsWith('/functions/v1/')) {
+    const name = path.split('/')[3];
+    const body = bodyText ? JSON.parse(bodyText) : {};
+    return name === 'review-by-token' ? reviewLink(body) : json(serverFunction(name, body));
+  }
   return json({});
 }

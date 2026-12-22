@@ -133,7 +133,7 @@ export function useNotifications(profile) {
 
   const persistedQuery = useQuery({
     queryKey: ['notifications', 'persisted', user?.id],
-    queryFn: listPersistedNotifications,
+    queryFn: () => listPersistedNotifications(),
     enabled: !!user?.id && inAppEnabled,
     refetchInterval: open ? false : 60000,
   });

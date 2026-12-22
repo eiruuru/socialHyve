@@ -5,17 +5,21 @@ import { Copy, Link2, MoreHorizontal, Trash2 } from 'lucide-react';
 import { Menu, menuItemClass } from '@/components/shell/Menu';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogHeader, DialogRoot, DialogTitle } from '@/components/ui/dialog';
-import { createReviewLink, deletePost, duplicatePost } from '@/lib/posts';
+import { ShareReviewDialog } from '@/features/review/ShareReviewDialog';
+import { deletePost, duplicatePost } from '@/lib/posts';
 import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { buildPostEditPath } from './postNavUtils';
+import { getPostStage } from './postStage';
 
 /** Copy, share and delete: things you do to a post now and then. */
 export function PostMoreMenu({ post, backTo }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const canShare = ['draft', 'review', 'changes'].includes(getPostStage(post));
 
   const run = async (action, failTitle) => {
     setBusy(true);
@@ -35,12 +39,6 @@ export function PostMoreMenu({ post, backTo }) {
     navigate(buildPostEditPath(copy.id));
   }, 'Could not copy the post');
 
-  const copyLink = () => run(async () => {
-    const row = await createReviewLink(post.id);
-    await navigator.clipboard.writeText(`${window.location.origin}/review/${row.token}`);
-    showToast({ title: 'Review link copied', description: 'Anyone with it can approve this post. It works for 7 days.', variant: 'success' });
-  }, 'Could not make a review link');
-
   const remove = () => run(async () => {
     await deletePost(post.id);
     await queryClient.invalidateQueries({ queryKey: ['posts'] });
@@ -50,7 +48,7 @@ export function PostMoreMenu({ post, backTo }) {
 
   const items = [
     { label: 'Copy to a new draft', icon: Copy, onClick: copyPost },
-    { label: 'Copy review link', icon: Link2, onClick: copyLink },
+    ...(canShare ? [{ label: 'Share with the client', icon: Link2, onClick: () => setSharing(true) }] : []),
     { label: 'Delete', icon: Trash2, onClick: () => setConfirming(true), className: 'text-rust' },
   ];
 
@@ -71,6 +69,7 @@ export function PostMoreMenu({ post, backTo }) {
           </button>
         ))}
       </Menu>
+      <ShareReviewDialog open={sharing} onOpenChange={setSharing} clientId={post.client_id} initialPostIds={[post.id]} />
       <DialogRoot open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>

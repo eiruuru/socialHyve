@@ -1,13 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { addPostComment, publishPostNow, updateApprovalStatus } from '@/lib/posts';
 import { listWorkflowApproverUserIds } from '@/lib/organization';
-import { getPostAuthorUserIds, notifyWorkflowEvent } from '@/lib/profile';
+import { listPostAuthorUserIds, notifyWorkflowEvent } from '@/lib/profile';
 import { showToast } from '@/lib/toast';
 import { canTransitionApproval } from '@/features/queue/approvalTransitions';
 
 /** Approve, ask for changes, send for review and publish: one place for every screen. */
 export function usePostActions() {
   const queryClient = useQueryClient();
+
+  const tellAuthor = (event, post) => listPostAuthorUserIds(post)
+    .then((recipientUserIds) => notifyWorkflowEvent({ event, postId: post.id, recipientUserIds }))
+    .catch(() => {});
 
   const refresh = (postId) => {
     queryClient.invalidateQueries({ queryKey: ['posts'] });
@@ -35,9 +39,7 @@ export function usePostActions() {
     }
     const results = await Promise.allSettled(list.map((post) => updateApprovalStatus(post.id, 'approved')));
     const done = list.filter((_, i) => results[i].status === 'fulfilled');
-    done.forEach((post) => {
-      notifyWorkflowEvent({ event: 'approved', postId: post.id, recipientUserIds: getPostAuthorUserIds(post) }).catch(() => {});
-    });
+    done.forEach((post) => tellAuthor('approved', post));
     refresh(list.length === 1 ? list[0].id : null);
     const failed = list.length - done.length;
     if (done.length) showToast({ title: done.length === 1 ? 'Post approved' : `${done.length} posts approved`, variant: 'success' });
@@ -55,7 +57,7 @@ export function usePostActions() {
     if (post.approval_status !== 'changes_requested') await updateApprovalStatus(post.id, 'changes_requested');
     refresh(post.id);
     showToast({ title: 'Feedback sent', variant: 'success' });
-    notifyWorkflowEvent({ event: 'changes_requested', postId: post.id, recipientUserIds: getPostAuthorUserIds(post) }).catch(() => {});
+    tellAuthor('changes_requested', post);
     return true;
   }, 'Could not send the feedback');
 

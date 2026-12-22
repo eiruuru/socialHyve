@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Film, LayoutGrid, Square } from 'lucide-react';
 import { InstagramFeedPreview } from './InstagramFeedPreview';
 import { InstagramGridPreview } from './InstagramGridPreview';
 import { InstagramReelsPreview } from './InstagramReelsPreview';
 import { InstagramStoriesPreview } from './InstagramStoriesPreview';
+import { PreviewIdentity } from './PreviewIdentity';
 import { PreviewFrame } from './PreviewFrame';
 import { IconTooltip } from '@/components/ui/IconTooltip';
 import { cn } from '@/lib/utils';
@@ -47,6 +48,7 @@ export function InstagramPreviewPanel({
   const [viewMode, setViewMode] = useState('post');
   const [contentFilter, setContentFilter] = useState(placementToContentFilter(placement));
   const [showFuturePosts, setShowFuturePosts] = useState(true);
+  const forGuests = useContext(PreviewIdentity);
   const drivenByFineTune = placement && placement !== 'feed';
 
   useEffect(() => {
@@ -147,7 +149,7 @@ export function InstagramPreviewPanel({
       platform="instagram"
       scheduledAt={scheduledAt}
       scheduleTimezone={scheduleTimezone}
-      toolbar={toolbar}
+      toolbar={forGuests ? null : toolbar}
       footer={footer}
       layout={isVertical ? 'vertical' : 'feed'}
     >

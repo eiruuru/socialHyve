@@ -5,6 +5,7 @@ import { useDocumentMeta } from '@/components/DocumentMeta';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { AppPage, BandTabs, PageBand } from '@/components/shell/AppPage';
 import { Button } from '@/components/ui/button';
+import { ShareReviewDialog } from '@/features/review/ShareReviewDialog';
 import { BoardCard } from '@/features/queue/BoardCard';
 import { buildPostNavSearch } from '@/features/posts/postNavUtils';
 import { BOARD_STAGES, STAGES, groupByStage } from '@/features/posts/postStage';
@@ -38,6 +39,7 @@ export default function QueuePage() {
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState([]);
   const [approving, setApproving] = useState(false);
+  const [sharing, setSharing] = useState(null);
 
   const clientId = activeClient?.id ?? membership.clientMemberships?.[0]?.clientId;
   const canSeeAll = clients.length > 1;
@@ -75,6 +77,9 @@ export default function QueuePage() {
   };
 
   const chosen = groups.review.filter((post) => selected.includes(post.id));
+  // A link holds one client's posts, so a mix of clients cannot be shared together.
+  const chosenClients = new Set(chosen.map((post) => post.client_id));
+  const shareFrom = chosen.length ? (chosenClients.size === 1 ? chosen[0].client_id : null) : clientId;
   const approveChosen = async () => {
     setApproving(true);
     await actions.approve(chosen);
@@ -93,7 +98,7 @@ export default function QueuePage() {
       canEdit={canEdit}
       actions={actions}
       selected={selected.includes(post.id)}
-      onSelect={stage === 'review' && canApprove ? () => setSelected((current) => (
+      onSelect={stage === 'review' && (canApprove || canEdit) ? () => setSelected((current) => (
         current.includes(post.id) ? current.filter((id) => id !== post.id) : [...current, post.id]
       )) : undefined}
     />
@@ -109,9 +114,16 @@ export default function QueuePage() {
       <PageBand
         title="Approval board"
         subtitle={groups.review.length ? `${groups.review.length} ${groups.review.length === 1 ? 'post is' : 'posts are'} waiting for a yes.` : 'Nothing is waiting for a yes.'}
-        actions={chosen.length ? (
-          <Button onClick={approveChosen} disabled={approving}>Approve {chosen.length} selected</Button>
-        ) : null}
+        actions={(
+          <>
+            {chosen.length && canApprove ? <Button onClick={approveChosen} disabled={approving}>Approve {chosen.length} selected</Button> : null}
+            {canEdit && shareFrom ? (
+              <Button variant={chosen.length ? 'outline-light' : 'default'} onClick={() => setSharing({ clientId: shareFrom, postIds: chosen.map((post) => post.id) })}>
+                {chosen.length ? `Share ${chosen.length} with the client` : 'Share with a client'}
+              </Button>
+            ) : null}
+          </>
+        )}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <BandTabs
@@ -130,6 +142,8 @@ export default function QueuePage() {
           ) : null}
         </div>
       </PageBand>
+
+      {sharing ? <ShareReviewDialog open onOpenChange={() => setSharing(null)} clientId={sharing.clientId} initialPostIds={sharing.postIds} /> : null}
 
       {groups.failed.length ? (
         <section className="rounded-[20px] bg-rust-pale px-4 py-3 md:px-5">

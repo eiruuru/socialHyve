@@ -151,9 +151,10 @@ export async function updateInAppNotificationPreferences({
   return data;
 }
 
-export function getPostAuthorUserIds(post) {
-  const ids = [];
-  if (post?.created_by) ids.push(post.created_by);
-  else if (post?.assigned_to) ids.push(post.assigned_to);
-  return ids;
+/** Who hears about an answer: the writer, or everyone who approves when the writer is unknown. */
+export async function listPostAuthorUserIds(post) {
+  const author = post?.created_by || post?.assigned_to;
+  if (author) return [author];
+  const { listWorkflowApproverUserIds } = await import('./organization');
+  return listWorkflowApproverUserIds();
 }

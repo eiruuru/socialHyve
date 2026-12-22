@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { Logo } from '@/components/brand/Logo';
 import { HexAvatar } from '@/components/brand/HexAvatar';
-import { DEMO_USERS } from './demoUsers';
+import { DEMO_REVIEW_TOKEN, DEMO_USERS } from './demoUsers';
 import { demoAllowed, enterDemo } from './demoMode';
 
 /** /demo: pick who to be. Only on previews and local builds, never on the live site. */
@@ -34,6 +34,14 @@ export default function DemoStart() {
               <ArrowRight className="h-5 w-5 shrink-0 text-honey transition-transform duration-150 ease-hive group-hover:translate-x-1" aria-hidden />
             </button>
           ))}
+          <button type="button" onClick={() => enterDemo('owner', `/review/${DEMO_REVIEW_TOKEN}`)} className="group flex w-full items-center gap-4 py-4 text-left">
+            <HexAvatar name="Tidal Coffee" size={44} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-semibold">Client with a link</span>
+              <span className="block text-sm text-white/70">No login at all. Opens the review link the agency sent.</span>
+            </span>
+            <ArrowRight className="h-5 w-5 shrink-0 text-honey transition-transform duration-150 ease-hive group-hover:translate-x-1" aria-hidden />
+          </button>
         </div>
       </div>
     </main>

@@ -1,4 +1,4 @@
-import { DEMO_CLIENTS, DEMO_ORG_ID, DEMO_USERS } from './demoUsers';
+import { DEMO_CLIENTS, DEMO_ORG_ID, DEMO_REVIEW_TOKEN, DEMO_USERS } from './demoUsers';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -86,7 +86,7 @@ export function buildDemoDb() {
     }],
     canva_connections: [{ id: id('0013', 1), workspace_id: DEMO_ORG_ID, client_id: DEMO_CLIENTS.tidal, token_expires_at: iso(DAY), created_at: iso(-90 * DAY) }],
     social_accounts: [], client_social_account_assignments: [],
-    posts: [], post_media: [], post_targets: [], post_comments: [], post_activity: [], post_review_tokens: [], publish_jobs: [],
+    posts: [], post_media: [], post_targets: [], post_comments: [], post_activity: [], review_links: [], review_link_posts: [], hashtag_sets: [], publish_jobs: [],
     user_notifications: [], user_notification_reads: [], workspace_events: [], short_links: [],
   };
 
@@ -147,6 +147,15 @@ export function buildDemoDb() {
         { id: id('0024', 2), post_id: postId, user_id: editor.id, body: 'Waiting for the shop to confirm the date.', visibility: 'internal', created_at: iso(-3 * 3600000) },
       );
     }
+  });
+
+  // A link the client got yesterday, with every Tidal Coffee post that waits for an answer.
+  db.review_links.push({
+    id: id('0026', 1), client_id: DEMO_CLIENTS.tidal, token: DEMO_REVIEW_TOKEN, note: null, revoked_at: null, last_opened_at: iso(-4 * 3600000),
+    expires_at: iso(29 * DAY), created_by: editor.id, created_at: iso(-DAY),
+  });
+  db.posts.filter((post) => post.client_id === DEMO_CLIENTS.tidal && post.approval_status === 'pending').forEach((post, i) => {
+    db.review_link_posts.push({ id: id('0027', i + 1), review_link_id: id('0026', 1), post_id: post.id });
   });
 
   const notify = (n, person, event, title, body, link, hoursAgo) => db.user_notifications.push({

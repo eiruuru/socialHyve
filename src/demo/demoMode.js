@@ -2,7 +2,7 @@ import { DEMO_USERS } from './demoUsers';
 
 const FLAG = 'socialhyve_demo';
 const ROLE = 'socialhyve_demo_role';
-export const DEMO_DB_KEY = 'socialhyve_demo_db_v1';
+export const DEMO_DB_KEY = 'socialhyve_demo_db_v2';
 export const DEMO_AUTH_KEY = 'socialhyve-demo-auth';
 export const DEMO_URL = 'https://demo.socialhyve.invalid';
 
@@ -62,12 +62,12 @@ export function demoSession(roleKey = demoRole()) {
 }
 
 /** Start demo mode as a person, or switch to another one. Reloads into their home page. */
-export function enterDemo(roleKey = 'owner') {
+export function enterDemo(roleKey = 'owner', path = '/app') {
   window.localStorage.setItem(FLAG, '1');
   window.localStorage.setItem(ROLE, roleKey);
   window.localStorage.setItem(DEMO_AUTH_KEY, JSON.stringify(demoSession(roleKey)));
   window.localStorage.removeItem('socialhyve_active_client');
-  window.location.href = '/app';
+  window.location.href = path;
 }
 
 export function exitDemo() {

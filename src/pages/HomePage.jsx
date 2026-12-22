@@ -173,12 +173,12 @@ export default function HomePage() {
       ) : null}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section>
+        {isClient && !hasCreativesQaAccess(membership) ? null : <section>
           <h2 className="mb-3 font-display text-xl font-semibold">Waiting on you</h2>
           {isLoading ? <div className="h-40 rounded-[20px] bg-neutral-100" /> : (
             <NeedsYou items={waiting} clientNames={clientNames} canApprove={canApprovePosts(membership)} actions={actions} />
           )}
-        </section>
+        </section>}
         {isClient ? <RecentPosts posts={posts} /> : <section>
           <h2 className="mb-3 font-display text-xl font-semibold">Clients</h2>
           <ul className="divide-y divide-neutral-200 overflow-hidden rounded-[20px] border border-neutral-200 bg-white">

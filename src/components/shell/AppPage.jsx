@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Page wrapper: same rhythm and entrance on every app screen. */
@@ -24,8 +25,16 @@ export function PageBand({ title, subtitle, back, actions, children, className, 
 
 /** Pill tabs for use on the ink band. tabs: [{ id, label, count? }] */
 export function BandTabs({ tabs, value, onChange, label, className }) {
+  const scrollRef = useRef(null);
+  // On phones the row scrolls; keep the chosen tab in sight.
+  useEffect(() => {
+    const row = scrollRef.current;
+    const chosen = row?.querySelector('[aria-pressed="true"]');
+    if (chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
+  }, [value]);
+
   return (
-    <div className={cn('no-scrollbar max-w-full overflow-x-auto', className)}>
+    <div ref={scrollRef} className={cn('no-scrollbar relative max-w-full overflow-x-auto', className)}>
       <div role="group" aria-label={label} className="inline-flex gap-1 rounded-full bg-white/10 p-1">
         {tabs.map((tab) => {
           const active = tab.id === value;

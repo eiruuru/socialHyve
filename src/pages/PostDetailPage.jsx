@@ -14,13 +14,13 @@ import {
   unschedulePost,
   listPostActivity,
   createReviewLink,
+  publishPostNow,
   logPostActivity,
   listSocialAccounts,
   addPostComment,
 } from '@/lib/posts';
 import { resolvePostAccounts, findAccountById } from '@/lib/socialAccounts';
 import { listOrganizationMembers, displayMember } from '@/lib/organization';
-import { invokeFunction } from '@/lib/supabaseFunctions';
 import { PlatformPreviewTabs } from '@/features/posts/previews/PlatformPreviewTabs';
 import { normalizeMediaList } from '@/features/posts/previews/mediaUtils';
 import { PostMediaThumb } from '@/features/posts/PostMediaThumb';
@@ -226,8 +226,15 @@ export default function PostDetailPage() {
   };
 
   const handleRetry = async () => {
-    await invokeFunction('publishPost', { postId: id });
-    queryClient.invalidateQueries({ queryKey: ['post', id] });
+    showToast({ title: 'Publishing post…', variant: 'info' });
+    try {
+      const result = await publishPostNow(id);
+      showToast({ title: result.title, description: result.description, variant: 'success' });
+    } catch (err) {
+      showToast({ title: 'Publish failed', description: err.message, variant: 'error' });
+    } finally {
+      queryClient.invalidateQueries({ queryKey: ['post', id] });
+    }
   };
 
   const handleApprove = async () => {

@@ -75,7 +75,9 @@ export async function createInAppNotifications(
       ...DEFAULT_IN_APP_PREFS,
       ...(profile?.in_app_notification_preferences as Record<string, boolean> | null || {}),
     };
-    if (prefs[n.event] === false) continue;
+    // Both Facebook reminders share one switch in Settings.
+    const prefKey = n.event === 'meta_renewal_due' ? 'meta_reconnect_required' : n.event;
+    if (prefs[prefKey] === false) continue;
 
     const { error } = await service.rpc('create_user_notification', {
       p_user_id: n.userId,
@@ -174,25 +176,29 @@ export async function getOrganizationAdminUserIds(
   return [...ids];
 }
 
-export async function notifyMetaReconnectRequired(
-  service: SupabaseClient,
-  session: { workspaceId: string; accountName: string; detail: string },
-): Promise<void> {
-  const recipients = await getOrganizationAdminUserIds(service, session.workspaceId);
+type MetaNotice = {
+  event: 'meta_reconnect_required' | 'meta_renewal_due';
+  workspaceId: string;
+  accountName: string;
+  title: string;
+  body: string;
+  detail: string;
+};
+
+async function notifyMetaAdmins(service: SupabaseClient, notice: MetaNotice): Promise<void> {
+  const recipients = await getOrganizationAdminUserIds(service, notice.workspaceId);
   if (!recipients.length) return;
 
-  const title = 'Reconnect Facebook';
-  const body = `${session.accountName} needs to be reconnected before scheduled posts can publish.`;
   await createInAppNotifications(
     service,
     recipients.map((userId) => ({
       userId,
       type: 'account',
-      event: 'meta_reconnect_required',
-      title,
-      body,
+      event: notice.event,
+      title: notice.title,
+      body: notice.body,
       href: '/app/settings/account?tab=meta',
-      metadata: { accountName: session.accountName },
+      metadata: { accountName: notice.accountName },
     })),
   );
 
@@ -207,12 +213,39 @@ export async function notifyMetaReconnectRequired(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      event: 'meta_reconnect_required',
+      event: notice.event,
       recipientUserIds: recipients,
-      accountName: session.accountName,
-      detail: session.detail,
+      accountName: notice.accountName,
+      detail: notice.detail,
     }),
   }).catch(() => {});
+}
+
+export async function notifyMetaReconnectRequired(
+  service: SupabaseClient,
+  session: { workspaceId: string; accountName: string; detail: string },
+): Promise<void> {
+  await notifyMetaAdmins(service, {
+    event: 'meta_reconnect_required',
+    ...session,
+    title: 'Reconnect Facebook',
+    body: `${session.accountName} needs to be reconnected before scheduled posts can publish.`,
+  });
+}
+
+export async function notifyMetaRenewalDue(
+  service: SupabaseClient,
+  session: { workspaceId: string; accountName: string; daysLeft: number },
+): Promise<void> {
+  const when = session.daysLeft === 1 ? 'tomorrow' : `in ${session.daysLeft} days`;
+  await notifyMetaAdmins(service, {
+    event: 'meta_renewal_due',
+    workspaceId: session.workspaceId,
+    accountName: session.accountName,
+    title: 'Renew your Facebook connection',
+    body: `${session.accountName} runs out ${when}. Sign in again to keep posts going out.`,
+    detail: `Facebook asks you to sign in again every 90 days. This connection runs out ${when}. Nothing you have set up will change.`,
+  });
 }
 
 export async function notifyPublishFailed(

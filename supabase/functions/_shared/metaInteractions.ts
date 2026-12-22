@@ -23,7 +23,7 @@ export async function loadClientAssignedAccounts(
   if (error) throw error;
 
   return (rows || []).map((row) => ({
-    ...(row.social_accounts as Record<string, unknown>),
+    ...(row.social_accounts as unknown as Record<string, unknown>),
     is_primary: row.is_primary,
   })) as AssignedAccount[];
 }

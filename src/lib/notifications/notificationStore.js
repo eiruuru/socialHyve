@@ -74,23 +74,6 @@ export async function listDerivedReadKeys() {
   return new Set((data || []).map((r) => r.notification_key));
 }
 
-export async function createUserNotifications(rows) {
-  const created = [];
-  for (const row of rows) {
-    const { data, error } = await supabase.rpc('create_user_notification', {
-      p_user_id: row.userId,
-      p_type: row.type,
-      p_event: row.event,
-      p_title: row.title,
-      p_body: row.body || null,
-      p_href: row.href || null,
-      p_metadata: row.metadata || {},
-    });
-    if (!error && data) created.push(data);
-  }
-  return created;
-}
-
 export function isInAppEnabled(profile, event) {
   if (!profile) return true;
   if (profile.in_app_notifications_enabled === false) return false;

@@ -9,10 +9,12 @@ import {
   isPastCalendarDay,
   isScheduleInPast,
   rescheduleUtcToDay,
+  utcToZonedLocalInput,
   resolveScheduleTimezone,
 } from './scheduleTime';
 import { buildDuplicateMediaRows, buildDuplicatePayload } from './postDuplicate';
-import { buildPublishJobRow } from './publishQueue';
+import { buildPublishJobRow, firstRunAt, ownPlatformTime, platformsWithPastTime } from './publishQueue';
+import { invokeFunction } from './supabaseFunctions';
 import { buildSavedMediaPath } from './postMedia';
 import { CANVA_CONNECTION_COLUMNS } from '@/lib/tokenSafeColumns';
 export {
@@ -236,13 +238,76 @@ export async function syncPublishJob(postId, scheduledAt) {
   if (error) throw error;
 }
 
+/**
+ * Publish a post right away. Throws when nothing went out, and says when
+ * Instagram is still working or another platform is waiting for its own time.
+ */
+export async function publishPostNow(postId) {
+  const result = await invokeFunction('publishPost', { postId });
+  if (result?.skipped) {
+    throw new Error(result.reason === 'published'
+      ? 'This post is already published.'
+      : 'This post is already being published. Give it a minute.');
+  }
+  if (result?.status === 'failed') {
+    throw new Error(result.errors?.join(' ') || 'The post could not be published.');
+  }
+  if (result?.processing) {
+    return {
+      status: 'processing',
+      title: 'Almost there',
+      description: 'Instagram is still processing your media. The post goes live by itself in a few minutes.',
+    };
+  }
+  if (result?.status === 'scheduled') {
+    return {
+      status: 'scheduled',
+      title: 'Published, with more to come',
+      description: 'The other platform goes out at the time you set for it.',
+    };
+  }
+  return { status: 'published', title: 'Post published' };
+}
+
+/** Move a post, and any platform with its own time by the same amount. */
+export async function movePost(post, scheduledAt, timeZone = post.schedule_timezone) {
+  const shiftMs = post.scheduled_at ? Date.parse(scheduledAt) - Date.parse(post.scheduled_at) : 0;
+  const overrides = { ...(post.platform_overrides || {}) };
+  for (const platform of ['facebook', 'instagram']) {
+    const own = ownPlatformTime(post, platform);
+    if (!own) continue;
+    const moved = new Date(Date.parse(own) + shiftMs).toISOString();
+    overrides[platform] = {
+      ...overrides[platform],
+      scheduled_at: isScheduleInPast(moved) ? '' : utcToZonedLocalInput(moved, timeZone || 'UTC'),
+    };
+  }
+
+  const updated = await updatePost(post.id, {
+    scheduled_at: scheduledAt,
+    schedule_timezone: timeZone,
+    platform_overrides: overrides,
+  });
+  if (post.status === 'scheduled') {
+    await syncPublishJob(post.id, firstRunAt(updated) || scheduledAt);
+  }
+  return updated;
+}
+
 export async function clearPublishJob(postId) {
   const { error } = await supabase.from('publish_jobs').delete().eq('post_id', postId);
   if (error) throw error;
 }
 
 export async function schedulePost(postId, scheduledAt) {
-  const post = await updatePost(postId, { status: 'scheduled', scheduled_at: scheduledAt });
+  let post = await updatePost(postId, { status: 'scheduled', scheduled_at: scheduledAt });
+  // A platform time that has already passed would go out at once, so drop it.
+  const past = platformsWithPastTime(post);
+  if (past.length) {
+    const overrides = { ...post.platform_overrides };
+    for (const platform of past) overrides[platform] = { ...overrides[platform], scheduled_at: '' };
+    post = await updatePost(postId, { platform_overrides: overrides });
+  }
   const scheduleLabel = formatScheduledLabel(scheduledAt, post.schedule_timezone);
   await logPostActivity(postId, 'scheduled', `Scheduled for ${scheduleLabel}`);
   await logWorkspaceEvent({
@@ -254,7 +319,7 @@ export async function schedulePost(postId, scheduledAt) {
     detail: `Scheduled for ${scheduleLabel}`,
     metadata: { scheduled_at: scheduledAt },
   });
-  await syncPublishJob(postId, scheduledAt);
+  await syncPublishJob(postId, firstRunAt(post) || scheduledAt);
   return post;
 }
 
@@ -288,7 +353,7 @@ export async function reschedulePostToDay(postId, targetDay, post, clientTimezon
     throw new Error('Cannot reschedule to a time in the past');
   }
 
-  const updated = await updatePost(postId, { scheduled_at: scheduledAt });
+  const updated = await movePost(post, scheduledAt);
   await logPostActivity(
     postId,
     'rescheduled',
@@ -303,10 +368,6 @@ export async function reschedulePostToDay(postId, targetDay, post, clientTimezon
     detail: `Rescheduled to ${format(targetDay, 'MMM d, yyyy')}`,
     metadata: { scheduled_at: scheduledAt },
   });
-
-  if (post.status === 'scheduled') {
-    await syncPublishJob(postId, scheduledAt);
-  }
 
   return updated;
 }

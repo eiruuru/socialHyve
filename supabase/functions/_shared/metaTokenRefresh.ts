@@ -31,6 +31,34 @@ export function expiryIsoFromExpiresIn(expiresIn: number | null | undefined, now
   return new Date(now + seconds * 1000).toISOString();
 }
 
+export const RENEWAL_REMINDER_DAYS = [14, 7, 3, 1];
+
+/**
+ * Facebook lets an app act for 90 days after a login, and refreshing the token
+ * does not extend that. Returns the days left when a reminder is due, which is
+ * once each time a check first passes 14, 7, 3 and 1 days.
+ */
+export function renewalReminderDays({
+  dataAccessExpiresAt = null,
+  lastCheckedAt = null,
+  now = Date.now(),
+}: {
+  dataAccessExpiresAt?: number | null;
+  lastCheckedAt?: string | null;
+  now?: number;
+} = {}): number | null {
+  const expiresMs = unixSecondsToMs(dataAccessExpiresAt);
+  if (expiresMs == null || expiresMs <= now) return null;
+
+  const day = 24 * 60 * 60 * 1000;
+  const lastMs = lastCheckedAt ? Date.parse(lastCheckedAt) : NaN;
+  const crossed = RENEWAL_REMINDER_DAYS.some((days) => {
+    const reminderAt = expiresMs - days * day;
+    return reminderAt <= now && (Number.isNaN(lastMs) || lastMs < reminderAt);
+  });
+  return crossed ? Math.ceil((expiresMs - now) / day) : null;
+}
+
 export type UserTokenAction = {
   action: 'reconnect' | 'exchange' | 'keep';
   reason: string;
@@ -59,6 +87,11 @@ export function decideUserTokenAction({
 } = {}): UserTokenAction {
   if (isValid === false) {
     return { action: 'reconnect', reason: 'invalid' };
+  }
+  // The token still counts as valid here, but Instagram calls stop working.
+  const dataAccessMs = unixSecondsToMs(dataAccessExpiresAt);
+  if (dataAccessMs != null && dataAccessMs <= now) {
+    return { action: 'reconnect', reason: 'data_access_expired' };
   }
 
   const issuedMs = unixSecondsToMs(issuedAt);

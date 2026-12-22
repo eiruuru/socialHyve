@@ -1,5 +1,6 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
 import { readToken } from '../_shared/accountTokens.ts';
+import { errorResponse, requireSocialAccountAccess } from '../_shared/access.ts';
 import { getServiceClient, META_GRAPH, requireUser } from '../_shared/supabase.ts';
 
 async function loadClientAccountsForInstagram(
@@ -33,6 +34,7 @@ Deno.serve(async (req) => {
 
     const service = getServiceClient();
     const account = await loadClientAccountsForInstagram(service, instagramAccountId);
+    await requireSocialAccountAccess(req, account);
     const token = await readToken((account.page_access_token || account.access_token) as string);
     if (!token) throw new Error('Missing Meta credentials');
 
@@ -58,6 +60,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ locations });
   } catch (err) {
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return errorResponse(err);
   }
 });

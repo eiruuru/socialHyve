@@ -1,4 +1,5 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
+import { errorResponse, requireClientTeam } from '../_shared/access.ts';
 import { getServiceClient, META_GRAPH, requireUser } from '../_shared/supabase.ts';
 import { getPageToken, getThreadWithAccount } from '../_shared/metaInteractions.ts';
 
@@ -19,6 +20,7 @@ Deno.serve(async (req) => {
     const service = getServiceClient();
     const thread = await getThreadWithAccount(service, threadId);
     if (!thread) return jsonResponse({ error: 'Thread not found' }, 404);
+    await requireClientTeam(req, thread.client_id as string);
 
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
@@ -74,6 +76,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ ok: true });
   } catch (err) {
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return errorResponse(err);
   }
 });

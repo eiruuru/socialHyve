@@ -5,9 +5,8 @@ import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
 import { useClient } from '@/lib/clientContext';
 import { useMembership } from '@/lib/membershipContext';
 import { hasCreativesQaAccess, isCreativesQaRole } from '@/lib/clientRoles';
-import { listPosts, updateApprovalStatus, addPostComment } from '@/lib/posts';
+import { listPosts, updateApprovalStatus, addPostComment, publishPostNow } from '@/lib/posts';
 import { notifyWorkflowEvent, getPostAuthorUserIds } from '@/lib/profile';
-import { invokeFunction } from '@/lib/supabaseFunctions';
 import { useLivePosts } from '@/lib/useLivePosts';
 import { showToast } from '@/lib/toast';
 import { PostQueueCard } from '@/features/queue/PostQueueCard';
@@ -168,10 +167,16 @@ export default function QueuePage() {
   };
 
   const handlePublish = async (postId) => {
-    await invokeFunction('publishPost', { postId });
-    invalidate();
-    queryClient.invalidateQueries({ queryKey: ['post', postId] });
     showToast({ title: 'Publishing post…', variant: 'info' });
+    try {
+      const result = await publishPostNow(postId);
+      showToast({ title: result.title, description: result.description, variant: 'success' });
+    } catch (err) {
+      showToast({ title: 'Publish failed', description: err.message, variant: 'error' });
+    } finally {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ['post', postId] });
+    }
   };
 
   return (

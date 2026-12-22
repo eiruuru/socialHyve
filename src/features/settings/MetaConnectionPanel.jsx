@@ -20,6 +20,18 @@ import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/lib/toast';
 import { sessionsNeedInteractionsReconnect } from '@/lib/metaScopes';
 
+const RENEW_WITHIN_DAYS = 14;
+
+function daysUntil(iso) {
+  if (!iso) return null;
+  const ms = Date.parse(iso) - Date.now();
+  return Number.isNaN(ms) ? null : Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));
+}
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export function MetaConnectionPanel() {
   const { isOwnerOrAdmin } = useMembership();
   const [searchParams] = useSearchParams();
@@ -47,13 +59,7 @@ export function MetaConnectionPanel() {
   const startMetaOAuth = async () => {
     setBusy(true);
     try {
-      const { url, configIdSuffix } = await invokeFunction('metaOAuthStart', {});
-      if (configIdSuffix) {
-        showToast({
-          title: 'Opening Meta login',
-          description: `Using Login for Business config …${configIdSuffix}`,
-        });
-      }
+      const { url } = await invokeFunction('metaOAuthStart', {});
       window.location.href = url;
     } catch (err) {
       showToast({ title: 'Connection failed', description: err.message, variant: 'error' });
@@ -94,6 +100,11 @@ export function MetaConnectionPanel() {
     pages: pages.filter((page) => page.meta_session_id === session.id),
   }));
   const needsInteractionsReconnect = sessionsNeedInteractionsReconnect(sessions);
+  const renewSoon = sessions.filter((session) => {
+    if (session.connection_status === 'needs_reconnect') return false;
+    const days = daysUntil(session.token_expires_at);
+    return days != null && days <= RENEW_WITHIN_DAYS;
+  });
   const needsMetaReconnect = sessions.some((session) => session.connection_status === 'needs_reconnect');
 
   return (
@@ -117,6 +128,21 @@ export function MetaConnectionPanel() {
         </div>
       )}
 
+      {renewSoon.length > 0 && (
+        <div className="rounded-hyve-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-medium">Renew your Facebook connection</p>
+          <p className="mt-1">
+            {renewSoon.map((session) => `${session.meta_user_name} (until ${formatDate(session.token_expires_at)})`).join(', ')}.
+            {' '}Facebook asks you to sign in again every 90 days. Your pages, clients and posts stay as they are.
+          </p>
+          <div className="mt-3">
+            <Button size="sm" onClick={() => startMetaOAuth()} disabled={busy}>
+              Renew now
+            </Button>
+          </div>
+        </div>
+      )}
+
       {needsInteractionsReconnect && (
         <div className="rounded-hyve-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-medium">Reconnect Meta for Interactions</p>
@@ -131,22 +157,6 @@ export function MetaConnectionPanel() {
           </div>
         </div>
       )}
-
-      <div className="rounded-hyve-md border border-neutral-200 bg-paper-alt p-4 text-sm text-neutral-700">
-        <p className="font-medium">Facebook login shows an error?</p>
-        <p className="mt-1 break-words">
-          Business-type Meta apps require a valid Login for Business configuration (
-          <code className="break-all text-xs">config_id</code>). A 500 error usually means the current config is
-          invalid after adding permissions like <code className="break-all text-xs">pages_messaging</code>.
-        </p>
-        <ol className="mt-2 list-decimal space-y-1 break-words pl-5">
-          <li>Config type must be <strong>User access token</strong> (not System User).</li>
-          <li>Include at least: <code className="break-all text-xs">business_management</code>, <code className="break-all text-xs">pages_show_list</code>, <code className="break-all text-xs">pages_manage_posts</code>, <code className="break-all text-xs">instagram_basic</code>.</li>
-          <li>Add interaction permissions after base connect works: <code className="break-all text-xs">pages_manage_engagement</code>, <code className="break-all text-xs">pages_manage_metadata</code>, <code className="break-all text-xs">instagram_manage_comments</code>, <code className="break-all text-xs">instagram_manage_messages</code>, <code className="break-all text-xs">pages_messaging</code>.</li>
-          <li>Redirect URI (Facebook Login for Business → Settings): <code className="break-all text-xs">https://hfbxonnowvfkxmmkgftz.supabase.co/functions/v1/meta-oauth-callback</code></li>
-          <li>Update <code className="break-all text-xs">META_CONFIG_ID</code>, run <code className="break-all text-xs">bash scripts/set-secrets.sh</code>, reconnect — toast should show config ending in <strong>1332</strong>.</li>
-        </ol>
-      </div>
 
       {connected === 'meta' && (
         <div className="rounded-hyve-md bg-[#DFF3E6] p-4 text-sm text-status-published">
@@ -206,8 +216,8 @@ export function MetaConnectionPanel() {
                     ) : (
                       <p className="text-xs text-muted-foreground">
                         {session.token_expires_at
-                          ? `Token expires ${new Date(session.token_expires_at).toLocaleDateString()}`
-                          : `Connected ${new Date(session.updated_at).toLocaleDateString()}`}
+                          ? `Connected until ${formatDate(session.token_expires_at)}`
+                          : `Connected ${formatDate(session.updated_at)}`}
                       </p>
                     )}
                   </div>

@@ -11,9 +11,10 @@ import {
 import {
   decideUserTokenAction,
   expiryIsoFromExpiresIn,
+  renewalReminderDays,
   soonestExpiryIso,
 } from '../_shared/metaTokenRefresh.ts';
-import { notifyMetaReconnectRequired } from '../_shared/workflowNotify.ts';
+import { notifyMetaReconnectRequired, notifyMetaRenewalDue } from '../_shared/workflowNotify.ts';
 import { releaseHeldPublishJobs } from '../_shared/publishRecovery.ts';
 
 const META_APP_ID = Deno.env.get('META_APP_ID') || '';
@@ -119,6 +120,18 @@ async function refreshMetaSession(
   if (decision.action === 'reconnect') {
     await markNeedsReconnect(service, session, RECONNECT_ERROR, checkedAt);
     return { sessionId, status: 'needs_reconnect', reason: decision.reason };
+  }
+
+  const daysLeft = renewalReminderDays({
+    dataAccessExpiresAt: info.dataAccessExpiresAt,
+    lastCheckedAt: (session.last_checked_at as string | null) || null,
+  });
+  if (daysLeft != null) {
+    await notifyMetaRenewalDue(service, {
+      workspaceId: session.workspace_id as string,
+      accountName: (session.meta_user_name as string) || 'Facebook account',
+      daysLeft,
+    }).catch(() => {});
   }
 
   if (decision.action === 'keep') {

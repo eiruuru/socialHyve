@@ -6,13 +6,10 @@ import { TabsList, TabsRoot, TabsTrigger } from '@/components/ui/tabs';
 import {
   FB_CAPTION_LIMIT,
   getPlatformPlacement,
-  getPublishMode,
   IG_CAPTION_LIMIT,
 } from '@/features/posts/platformOverrides';
 import { PlacementSelector } from './PlacementSelector';
-import { PublishModeToggle } from './PublishModeToggle';
 import { CaptionOverrideField } from './CaptionOverrideField';
-import { CarouselLinkField } from './CarouselLinkField';
 import { FineTuneMediaPanel } from './FineTuneMediaPanel';
 import { LocationSearchField } from './LocationSearchField';
 import { CollaboratorTagField } from './CollaboratorTagField';
@@ -49,7 +46,6 @@ function FacebookEditor({
   clientName,
 }) {
   const placement = getPlatformPlacement({ facebook: data }, 'facebook');
-  const publishMode = getPublishMode({ facebook: data }, 'facebook');
 
   return (
     <div className="space-y-4">
@@ -57,10 +53,6 @@ function FacebookEditor({
         platform="facebook"
         value={placement}
         onChange={(value) => onUpdate('placement', value)}
-      />
-      <PublishModeToggle
-        value={publishMode}
-        onChange={(value) => onUpdate('publish_mode', value)}
       />
       <CaptionOverrideField
         platform="facebook"
@@ -82,17 +74,10 @@ function FacebookEditor({
         fallback={scheduledAt}
         scheduleTimezone={scheduleTimezone}
       />
-      {placement === 'carousel' && (
-        <CarouselLinkField
-          value={data.carousel_link ?? ''}
-          onChange={(value) => onUpdate('carousel_link', value)}
-        />
-      )}
       <FineTuneMediaPanel
         media={media}
         onMediaChange={onMediaChange}
         placement={placement}
-        platform="facebook"
       />
     </div>
   );
@@ -116,7 +101,6 @@ function InstagramEditor({
   clientName,
 }) {
   const placement = getPlatformPlacement({ instagram: data }, 'instagram');
-  const publishMode = getPublishMode({ instagram: data }, 'instagram');
 
   return (
     <div className="space-y-4">
@@ -124,10 +108,6 @@ function InstagramEditor({
         platform="instagram"
         value={placement}
         onChange={(value) => onUpdate('placement', value)}
-      />
-      <PublishModeToggle
-        value={publishMode}
-        onChange={(value) => onUpdate('publish_mode', value)}
       />
       <CaptionOverrideField
         platform="instagram"
@@ -176,7 +156,6 @@ function InstagramEditor({
         media={media}
         onMediaChange={onMediaChange}
         placement={placement}
-        platform="instagram"
       />
     </div>
   );

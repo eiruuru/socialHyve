@@ -91,7 +91,6 @@ export function PlatformPreviewTabs({
           media={media}
           embedded
           facebookAccountId={facebookAccountId}
-          carouselMode={facebookPlacement === 'carousel'}
         />
       </PreviewFrame>
     );

@@ -3,18 +3,15 @@ import { MediaStrip } from '@/features/posts/MediaStrip';
 import { isVideo } from '@/features/posts/previews/mediaUtils';
 import { PLACEMENT_LABELS } from '@/features/posts/platformOverrides';
 
-export function FineTuneMediaPanel({ media, onMediaChange, placement, platform }) {
+export function FineTuneMediaPanel({ media, onMediaChange, placement }) {
   const warnings = [];
   const hasVideo = media.some((m) => isVideo(m.mime_type));
 
   if (placement === 'reels' && !hasVideo) {
     warnings.push(`${PLACEMENT_LABELS.reels} requires a video.`);
   }
-  if (placement === 'stories' && media.length > 1) {
-    warnings.push('Stories with multiple items may require manual publish.');
-  }
-  if (platform === 'facebook' && placement === 'carousel' && media.length < 2) {
-    warnings.push('Carousel placement works best with 2 or more images.');
+  if (placement !== 'feed' && media.length > 1) {
+    warnings.push(`${PLACEMENT_LABELS[placement]} take one file. Make a separate post for each one.`);
   }
 
   return (

@@ -237,11 +237,11 @@ const FAQ_SECTIONS = [
             Expand the optional <strong>Fine tune</strong> card below the action bar when Facebook and/or Instagram is
             enabled. Use it when one post needs different captions, schedules, placements, or platform-specific extras.
           </p>
-          <p className="mt-4 text-sm font-semibold text-ink">Placements &amp; publish mode</p>
+          <p className="mt-4 text-sm font-semibold text-ink">Placements</p>
           <HelpList>
-            <li><strong>Facebook</strong> — Feed, Carousel, Reels, or Stories placement.</li>
+            <li><strong>Facebook</strong> — Feed, Reels, or Stories placement.</li>
             <li><strong>Instagram</strong> — Feed, Reels, or Stories placement.</li>
-            <li><strong>Publish mode</strong> — choose whether the platform uses the main post schedule or its own override time.</li>
+            <li>Reels take one video. Stories take one photo or video and do not show the caption.</li>
           </HelpList>
           <p className="mt-4 text-sm font-semibold text-ink">Facebook overrides</p>
           <HelpList>
@@ -249,7 +249,6 @@ const FAQ_SECTIONS = [
             <li><strong>Caption toolbar</strong> — emoji, hashtag, variables (<code className="text-xs">{'{client_name}'}</code>, <code className="text-xs">{'{post_label}'}</code>), and link insert.</li>
             <li><strong>Shorten URLs</strong> — rewrites links to <code className="text-xs">https://socialhyve.app/s/…</code> when publishing to Facebook (see URL shortener below).</li>
             <li><strong>Schedule override</strong> — publish FB at a different time than the main schedule.</li>
-            <li><strong>Carousel link</strong> — destination URL when Carousel placement is selected.</li>
             <li><strong>Media overrides</strong> — swap or reorder media for Facebook only.</li>
           </HelpList>
           <p className="mt-4 text-sm font-semibold text-ink">Instagram overrides</p>
@@ -772,7 +771,7 @@ export function FaqContent({ className, defaultSectionIndex = 0 }) {
               className={cn(
                 'shrink-0 rounded-hyve-sm px-3 py-2.5 text-left transition-colors lg:w-full lg:shrink',
                 isActive
-                  ? 'bg-honey text-white shadow-hyve-sm'
+                  ? 'bg-honey text-ink shadow-hyve-sm'
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 lg:bg-transparent lg:hover:bg-neutral-100',
               )}
             >
@@ -780,7 +779,7 @@ export function FaqContent({ className, defaultSectionIndex = 0 }) {
               <span
                 className={cn(
                   'mt-0.5 hidden text-xs leading-snug lg:block',
-                  isActive ? 'text-white/85' : 'text-muted-foreground',
+                  isActive ? 'text-ink/80' : 'text-muted-foreground',
                 )}
               >
                 {item.summary}

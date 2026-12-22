@@ -30,16 +30,16 @@ export function DialogTrigger({ className, ...props }) {
 export function DialogContent({ className, children, ...props }) {
   return (
     <RadixDialog.Portal>
-      <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+      <RadixDialog.Overlay className="fixed inset-0 z-50 bg-ink/50" />
       <RadixDialog.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-6 shadow-lg',
+          'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 max-h-[90dvh] overflow-y-auto rounded-[20px] border border-neutral-200 bg-white p-6 shadow-hyve-lg',
           className
         )}
         {...props}
       >
         {children}
-        <RadixDialog.Close className="absolute right-4 top-4 rounded-sm opacity-70 hover:opacity-100">
+        <RadixDialog.Close aria-label="Close" className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-ink">
           <X className="h-4 w-4" />
         </RadixDialog.Close>
       </RadixDialog.Content>

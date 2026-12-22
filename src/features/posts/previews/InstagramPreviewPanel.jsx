@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Film, LayoutGrid, Square } from 'lucide-react';
 import { InstagramFeedPreview } from './InstagramFeedPreview';
 import { InstagramGridPreview } from './InstagramGridPreview';
 import { InstagramReelsPreview } from './InstagramReelsPreview';
 import { InstagramStoriesPreview } from './InstagramStoriesPreview';
+import { PreviewIdentity } from './PreviewIdentity';
 import { PreviewFrame } from './PreviewFrame';
 import { IconTooltip } from '@/components/ui/IconTooltip';
 import { cn } from '@/lib/utils';
@@ -17,7 +18,7 @@ function IconToggle({ active, onClick, title, description, children }) {
         aria-label={title}
         className={cn(
           'inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors',
-          active ? 'bg-honey text-white' : 'text-muted-foreground hover:bg-neutral-200 hover:text-ink'
+          active ? 'bg-honey text-ink' : 'text-muted-foreground hover:bg-neutral-200 hover:text-ink'
         )}
       >
         {children}
@@ -47,6 +48,7 @@ export function InstagramPreviewPanel({
   const [viewMode, setViewMode] = useState('post');
   const [contentFilter, setContentFilter] = useState(placementToContentFilter(placement));
   const [showFuturePosts, setShowFuturePosts] = useState(true);
+  const forGuests = useContext(PreviewIdentity);
   const drivenByFineTune = placement && placement !== 'feed';
 
   useEffect(() => {
@@ -147,7 +149,7 @@ export function InstagramPreviewPanel({
       platform="instagram"
       scheduledAt={scheduledAt}
       scheduleTimezone={scheduleTimezone}
-      toolbar={toolbar}
+      toolbar={forGuests ? null : toolbar}
       footer={footer}
       layout={isVertical ? 'vertical' : 'feed'}
     >

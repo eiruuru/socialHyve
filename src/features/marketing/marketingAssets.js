@@ -28,6 +28,6 @@ export const MARKETING_SCREENSHOTS = {
   settingsClients: {
     src: '/marketing/settings-clients.png',
     alt: 'Workspace settings clients tab showing client card grid with Open calendar actions',
-    url: 'socialhyve.app/settings/account?tab=clients',
+    url: 'socialhyve.app/clients',
   },
 };

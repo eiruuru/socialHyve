@@ -18,7 +18,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { IconTooltip } from '@/components/ui/IconTooltip';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/lib/toast';
-import { sessionsNeedInteractionsReconnect } from '@/lib/metaScopes';
 
 const RENEW_WITHIN_DAYS = 14;
 
@@ -99,7 +98,6 @@ export function MetaConnectionPanel() {
     session,
     pages: pages.filter((page) => page.meta_session_id === session.id),
   }));
-  const needsInteractionsReconnect = sessionsNeedInteractionsReconnect(sessions);
   const renewSoon = sessions.filter((session) => {
     if (session.connection_status === 'needs_reconnect') return false;
     const days = daysUntil(session.token_expires_at);
@@ -111,7 +109,7 @@ export function MetaConnectionPanel() {
     <div className="min-w-0 space-y-6 overflow-x-hidden">
       <p className="text-muted-foreground">
         Connect Facebook accounts at the organization level, then assign pages to each client under{' '}
-        <Link to="/app/settings/accounts" className="underline">Social Links</Link>.
+        <Link to="/app/clients" className="underline">Clients</Link>.
       </p>
 
       {needsMetaReconnect && (
@@ -143,25 +141,10 @@ export function MetaConnectionPanel() {
         </div>
       )}
 
-      {needsInteractionsReconnect && (
-        <div className="rounded-hyve-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-medium">Reconnect Meta for Interactions</p>
-          <p className="mt-1">
-            Comments and DMs require updated Facebook permissions. Reconnect each account below so
-            socialHyve can sync your inbox.
-          </p>
-          <div className="mt-3">
-            <Button size="sm" onClick={() => startMetaOAuth()} disabled={busy}>
-              Reconnect with new permissions
-            </Button>
-          </div>
-        </div>
-      )}
-
       {connected === 'meta' && (
-        <div className="rounded-hyve-md bg-[#DFF3E6] p-4 text-sm text-status-published">
+        <div className="rounded-hyve-md bg-moss-pale p-4 text-sm text-status-published">
           Meta connected. Assign pages to clients in{' '}
-          <Link to="/app/settings/accounts" className="underline">Social Links</Link>.
+          <Link to="/app/clients" className="underline">Clients</Link>.
           <button type="button" className="ml-2 underline" onClick={clearParams}>Dismiss</button>
         </div>
       )}

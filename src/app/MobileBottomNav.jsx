@@ -1,51 +1,50 @@
-import { NavLink } from 'react-router-dom';
-import { ClipboardCheck, FileText, Eye, Settings } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const ICONS = {
-  '/app/queue': ClipboardCheck,
-  '/app/posts/new': FileText,
-  '/app/settings/account': Settings,
-};
-
-function resolveIcon(item) {
-  if (item.icon) return item.icon;
-  if (item.to.includes('/review')) return Eye;
-  return ICONS[item.to] ?? Settings;
+function Tab({ item }) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      className={({ isActive }) =>
+        cn(
+          'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors',
+          isActive ? 'text-honey-dark' : 'text-neutral-500',
+        )
+      }
+    >
+      <Icon className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="max-w-full truncate">{item.label}</span>
+    </NavLink>
+  );
 }
 
-export function MobileBottomNav({ items }) {
+export function MobileBottomNav({ items, showCreate }) {
   if (!items.length) return null;
+  const middle = Math.ceil(items.length / 2);
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-sidebar-border bg-sidebar/95 pb-safe backdrop-blur-md supports-[backdrop-filter]:bg-sidebar/90 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white pb-safe md:hidden"
       aria-label="Main navigation"
     >
-      <div className="flex h-16 items-stretch justify-around">
-        {items.map((item) => {
-          const Icon = resolveIcon(item);
-          const isHighlight = item.highlight;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium transition-colors',
-                  isHighlight && isActive
-                    ? 'text-honey'
-                    : isActive
-                      ? 'text-white'
-                      : 'text-neutral-400 hover:text-neutral-200',
-                )
-              }
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-              <span className="max-w-full truncate">{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <div className="flex h-16 items-stretch justify-around px-1">
+        {items.slice(0, showCreate ? middle : undefined).map((item) => <Tab key={item.to} item={item} />)}
+        {showCreate ? (
+          <>
+            <div className="flex flex-1 items-center justify-center">
+              <Link
+                to="/app/posts/new"
+                aria-label="New post"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-honey text-ink"
+              >
+                <Plus className="h-6 w-6" aria-hidden />
+              </Link>
+            </div>
+            {items.slice(middle).map((item) => <Tab key={item.to} item={item} />)}
+          </>
+        ) : null}
       </div>
     </nav>
   );

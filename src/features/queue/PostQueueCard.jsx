@@ -123,7 +123,7 @@ export function PostQueueCard({
           <button
             type="button"
             onClick={() => setRejectOpen(true)}
-            className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-status-changes text-status-changes hover:bg-[#FCE4E3]"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-status-changes text-status-changes hover:bg-rust-pale"
             aria-label="Request changes"
           >
             <X className="h-4 w-4" />
@@ -131,7 +131,7 @@ export function PostQueueCard({
           <button
             type="button"
             onClick={() => onApprove?.(post.id)}
-            className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-status-approved text-status-approved hover:bg-[#DFF3E6]"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-status-approved text-status-approved hover:bg-moss-pale"
             aria-label="Approve"
           >
             <Check className="h-4 w-4" />

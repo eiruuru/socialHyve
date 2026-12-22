@@ -6,9 +6,13 @@ import { notifyPublishFailed, notifyPublishSuccess } from '../_shared/workflowNo
 import { debugTokenInfo, isPageGrantedToUser, isValidPageTokenFor, resolvePageAccessToken } from '../_shared/metaPages.ts';
 import {
   createGraph,
-  type InstagramUpload,
   type MediaItem,
+  type PendingUpload,
+  type Placement,
+  type PublishResult,
   publishFacebookPost,
+  publishFacebookReel,
+  publishFacebookStory,
   publishInstagramPost,
 } from '../_shared/metaPublish.ts';
 import {
@@ -48,8 +52,6 @@ type PlatformOverride = {
   caption?: string;
   scheduled_at?: string;
   placement?: string;
-  publish_mode?: string;
-  carousel_link?: string;
   shorten_urls?: boolean;
   location_id?: string;
   location_name?: string;
@@ -62,40 +64,10 @@ type PlatformOverrides = {
   instagram?: PlatformOverride;
 };
 
-function getPlatformPlacement(post: Record<string, unknown>, platform: 'facebook' | 'instagram'): string {
+function getPlatformPlacement(post: Record<string, unknown>, platform: Platform): Placement {
   const overrides = (post.platform_overrides || {}) as PlatformOverrides;
-  return overrides[platform]?.placement || 'feed';
-}
-
-function getPublishMode(post: Record<string, unknown>, platform: 'facebook' | 'instagram'): string {
-  const overrides = (post.platform_overrides || {}) as PlatformOverrides;
-  const mode = overrides[platform]?.publish_mode || 'automatic';
-  return mode === 'manual' ? 'manual' : 'automatic';
-}
-
-function assertAutomaticPlacementSupported(
-  post: Record<string, unknown>,
-  platform: 'facebook' | 'instagram',
-): void {
-  const placement = getPlatformPlacement(post, platform);
-  const publishMode = getPublishMode(post, platform);
-  if (publishMode === 'manual') {
-    if (placement === 'reels' || placement === 'stories') {
-      const label = platform === 'facebook' ? 'Facebook' : 'Instagram';
-      const placementLabel = placement.charAt(0).toUpperCase() + placement.slice(1);
-      throw new Error(
-        `${label} ${placementLabel} is set to manual publish — publish through Meta directly.`,
-      );
-    }
-    return;
-  }
-  if (placement === 'reels' || placement === 'stories') {
-    const label = platform === 'facebook' ? 'Facebook' : 'Instagram';
-    const placementLabel = placement.charAt(0).toUpperCase() + placement.slice(1);
-    throw new Error(
-      `${label} ${placementLabel} automatic publishing is not supported yet — switch to Manual or Feed in Fine tune.`,
-    );
-  }
+  const placement = overrides[platform]?.placement;
+  return placement === 'reels' || placement === 'stories' ? placement : 'feed';
 }
 
 function resolvePlatformCaption(post: Record<string, unknown>, platform: 'facebook' | 'instagram'): string {
@@ -124,32 +96,6 @@ function getInstagramOverrides(post: Record<string, unknown>) {
 function getFacebookShortenUrls(post: Record<string, unknown>): boolean {
   const overrides = (post.platform_overrides || {}) as PlatformOverrides;
   return overrides.facebook?.shorten_urls === true;
-}
-
-async function resolveIgCollaboratorIds(
-  igUserId: string,
-  token: string,
-  usernames: string[],
-): Promise<string[]> {
-  const ids: string[] = [];
-  const failed: string[] = [];
-
-  for (const username of usernames) {
-    const fields = `business_discovery.username(${username}){id,username}`;
-    const url = new URL(`${META_GRAPH}/${igUserId}`);
-    url.searchParams.set('fields', fields);
-    url.searchParams.set('access_token', token);
-    const res = await fetch(url);
-    const data = await res.json();
-    const id = data.business_discovery?.id;
-    if (id) ids.push(String(id));
-    else failed.push(username);
-  }
-
-  if (failed.length) {
-    throw new Error(`Could not resolve Instagram collaborator(s): ${failed.map((u) => `@${u}`).join(', ')}`);
-  }
-  return ids;
 }
 
 async function publishInstagramFirstComment(
@@ -515,12 +461,25 @@ async function publishPlatform(
   post: Record<string, unknown>,
   platform: Platform,
   accounts: Record<string, unknown>[],
-  previous: InstagramUpload | null,
+  previous: PendingUpload | null,
   deadline: number,
 ): Promise<PlatformResult> {
   const postId = post.id as string;
   const label = PLATFORM_LABELS[platform];
   let accountId: unknown = null;
+
+  const stillProcessing = async (upload: PendingUpload): Promise<PlatformResult> => {
+    const row = {
+      status: 'publishing',
+      error_message: null,
+      publish_state: upload,
+      social_account_id: accountId,
+    };
+    // Losing this would upload the file, and so the post, a second time.
+    await saveTarget(service, postId, platform, row)
+      .catch(() => saveTarget(service, postId, platform, row));
+    return { outcome: 'processing' };
+  };
 
   try {
     const { account, error } = await resolveWorkingAccount(
@@ -533,7 +492,7 @@ async function publishPlatform(
       throw new Error(error || `No ${label} account is linked to this client. Link one in Social Links, then try again.`);
     }
     accountId = account.id;
-    assertAutomaticPlacementSupported(post, platform);
+    const placement = getPlatformPlacement(post, platform);
 
     const media = [...((post.post_media || []) as MediaItem[])]
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
@@ -544,14 +503,25 @@ async function publishPlatform(
         caption = await shortenCaptionUrls(service, caption, post.workspace_id as string, postId);
       }
       const pageId = String(account.page_id || account.external_id || '');
-      const { result: externalId, pageToken } = await publishWithPageToken(
+      const { result, pageToken } = await publishWithPageToken<PublishResult>(
         service,
         account,
-        (token) => publishFacebookPost(createGraph(META_GRAPH, token), { pageId, caption, media }),
+        async (token) => {
+          const graph = createGraph(META_GRAPH, token);
+          if (placement === 'reels') {
+            return publishFacebookReel(graph, { pageId, caption, media, previous, deadline });
+          }
+          const id = placement === 'stories'
+            ? await publishFacebookStory(graph, { pageId, media })
+            : await publishFacebookPost(graph, { pageId, caption, media });
+          return { status: 'published', id };
+        },
       );
+      if (result.status === 'processing') return await stillProcessing(result.upload);
+
       await recordPublished(service, postId, platform, {
-        external_post_id: externalId,
-        permalink: await fetchMetaPermalink(externalId, pageToken),
+        external_post_id: result.id,
+        permalink: await fetchMetaPermalink(platform, result.id, pageToken),
         error_message: null,
         social_account_id: accountId,
       });
@@ -567,29 +537,20 @@ async function publishPlatform(
         media,
         options: {
           locationId: overrides.locationId,
-          collaboratorIds: overrides.collaborators.length
-            ? await resolveIgCollaboratorIds(igUserId, token, overrides.collaborators)
-            : [],
+          collaborators: overrides.collaborators,
           aiGenerated: overrides.aiGenerated,
         },
+        placement,
         previous,
         deadline,
       }));
 
-    if (result.status === 'processing') {
-      await saveTarget(service, postId, platform, {
-        status: 'publishing',
-        error_message: null,
-        publish_state: result.upload,
-        social_account_id: accountId,
-      });
-      return { outcome: 'processing' };
-    }
+    if (result.status === 'processing') return await stillProcessing(result.upload);
 
     // The post is live. A comment that fails must not send it out again.
     let commentError: string | null = null;
     const firstComment = String(post.first_comment || '');
-    if (firstComment.trim()) {
+    if (firstComment.trim() && placement !== 'stories') {
       try {
         await publishInstagramFirstComment(result.id, firstComment, pageToken);
       } catch (err) {
@@ -598,7 +559,7 @@ async function publishPlatform(
     }
     await recordPublished(service, postId, platform, {
       external_post_id: result.id,
-      permalink: await fetchMetaPermalink(result.id, pageToken),
+      permalink: await fetchMetaPermalink(platform, result.id, pageToken),
       error_message: commentError,
       social_account_id: accountId,
     });
@@ -662,7 +623,7 @@ async function publishClaimedPost(
     status?: string | null;
     external_post_id?: string | null;
     error_message?: string | null;
-    publish_state?: InstagramUpload | null;
+    publish_state?: PendingUpload | null;
   }>;
   const plan = planPlatforms(post, { fromQueue });
   const abandoned = fromQueue ? gaveUpPlatforms(job?.last_error) : [];
@@ -796,16 +757,19 @@ async function publishClaimedPost(
   return { postId, status, processing, nextRunAt: nextJob?.next_run_at || null, errors: allErrors };
 }
 
-async function fetchMetaPermalink(externalPostId: string, token: string): Promise<string | null> {
-  try {
-    const url = new URL(`${META_GRAPH}/${externalPostId}`);
-    url.searchParams.set('fields', 'permalink,permalink_url');
-    url.searchParams.set('access_token', token);
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.error) return null;
-    return (data.permalink || data.permalink_url || null) as string | null;
-  } catch {
-    return null;
+/** Meta rejects the whole request if a field does not exist, so ask one by one. */
+async function fetchMetaPermalink(
+  platform: Platform,
+  externalPostId: string,
+  token: string,
+): Promise<string | null> {
+  const graph = createGraph(META_GRAPH, token);
+  const fields = platform === 'instagram' ? ['permalink'] : ['permalink_url', 'link'];
+  for (const field of fields) {
+    const data = await graph.get(externalPostId, { fields: field }).catch(() => null);
+    const link = data?.[field];
+    if (typeof link !== 'string' || !link) continue;
+    return link.startsWith('/') ? `https://www.facebook.com${link}` : link;
   }
+  return null;
 }

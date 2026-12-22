@@ -63,6 +63,16 @@ export async function listPosts(filters = {}) {
   return data;
 }
 
+/** Every post this person can see, across all clients. Access rules in the database decide which. */
+export async function listAllPosts() {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('*, post_media(*), post_targets(*)')
+    .order('scheduled_at', { ascending: true, nullsFirst: false });
+  if (error) throw error;
+  return data;
+}
+
 export async function getPost(id) {
   const { data, error } = await supabase
     .from('posts')
@@ -108,6 +118,19 @@ export async function deleteStorageObjects(storagePaths) {
   if (error) throw error;
 }
 
+/** Copies of a post share its files, so a file goes only when no other post uses it. */
+export async function deleteUnusedStorage(storagePaths) {
+  const paths = [...new Set(storagePaths.filter(Boolean))];
+  if (!paths.length) return;
+  const stillUsed = new Set();
+  for (const column of ['storage_path', 'preview_storage_path', 'original_storage_path']) {
+    const { data, error } = await supabase.from('post_media').select(column).in(column, paths);
+    if (error) throw error;
+    data.forEach((row) => stillUsed.add(row[column]));
+  }
+  await deleteStorageObjects(paths.filter((path) => !stillUsed.has(path)));
+}
+
 export async function deletePost(id) {
   const post = await getPost(id);
 
@@ -132,16 +155,16 @@ export async function deletePost(id) {
     },
   });
 
-  await deleteStorageObjects(
+  const { error } = await supabase.from('posts').delete().eq('id', id);
+  if (error) throw error;
+
+  await deleteUnusedStorage(
     (mediaRows || []).flatMap((row) => [
       row.storage_path,
       row.preview_storage_path,
       row.original_storage_path,
     ]),
   );
-
-  const { error } = await supabase.from('posts').delete().eq('id', id);
-  if (error) throw error;
 }
 
 export { buildDuplicatePayload, buildDuplicateMediaRows } from './postDuplicate';
@@ -494,52 +517,4 @@ export async function listPostActivity(postId, { clientView = false } = {}) {
   if (error) throw error;
   if (!clientView) return data || [];
   return filterClientActivity(data);
-}
-
-export async function createReviewLink(postId) {
-  const token = crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data, error } = await supabase
-    .from('post_review_tokens')
-    .insert({
-      post_id: postId,
-      token,
-      expires_at: expiresAt,
-      created_by: user?.id,
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function getPostByReviewToken(token) {
-  const { data: row, error } = await supabase
-    .from('post_review_tokens')
-    .select('*, posts(*, post_media(*))')
-    .eq('token', token)
-    .gt('expires_at', new Date().toISOString())
-    .is('used_at', null)
-    .maybeSingle();
-  if (error) throw error;
-  if (!row) throw new Error('Invalid or expired review link');
-  return { token: row, post: row.posts };
-}
-
-export async function submitReviewByToken(token, { action, comment }) {
-  const { post } = await getPostByReviewToken(token);
-  if (comment) {
-    await supabase.from('post_comments').insert({
-      post_id: post.id,
-      user_id: null,
-      body: comment,
-      visibility: 'client',
-    });
-  }
-  const approvalStatus = action === 'approve' ? 'approved' : 'changes_requested';
-  await supabase.from('posts').update({ approval_status: approvalStatus }).eq('id', post.id);
-  await supabase.from('post_review_tokens').update({ used_at: new Date().toISOString() }).eq('token', token);
-  await logPostActivity(post.id, 'review_link', `Review link: ${action}`);
-  return post;
 }

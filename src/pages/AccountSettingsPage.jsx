@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { AppPage, BandTabs, PageBand } from '@/components/shell/AppPage';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
 import { useAuth } from '@/lib/AuthContext';
@@ -14,8 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { TabsRoot, TabsContent } from '@/components/ui/tabs';
 import { MetaConnectionPanel } from '@/features/settings/MetaConnectionPanel';
-import { ClientsPanel } from '@/features/settings/ClientsPanel';
-import { TeamPanel } from '@/features/settings/TeamPanel';
 import { ActivityLogPanel } from '@/features/settings/ActivityLogPanel';
 import { BillingPanel } from '@/features/settings/BillingPanel';
 import { WorkspacePanel } from '@/features/settings/WorkspacePanel';
@@ -35,8 +34,8 @@ function Field({ label, htmlFor, children, hint }) {
 function StatusBanner({ message, tone = 'success' }) {
   if (!message) return null;
   const classes = tone === 'success'
-    ? 'bg-[#DFF3E6] text-status-published'
-    : 'bg-[#FCE4E3] text-[#A62E2B]';
+    ? 'bg-moss-pale text-status-published'
+    : 'bg-rust-pale text-rust';
   return (
     <div className={`rounded-hyve-sm px-3 py-2 text-sm ${classes}`}>
       {message}
@@ -46,18 +45,17 @@ function StatusBanner({ message, tone = 'success' }) {
 
 export default function AccountSettingsPage() {
   const { user } = useAuth();
-  const { isOwnerOrAdmin, isOrgTeam, isClientOnly, canUseTeam } = useMembership();
+  const { isOwnerOrAdmin } = useMembership();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const showBillingTab = isOwnerOrAdmin;
   const showWorkspaceTab = isOwnerOrAdmin;
-  const showClientsTab = isOrgTeam && !isClientOnly;
-  const showTeamTab = isOwnerOrAdmin && canUseTeam;
   const showActivityTab = isOwnerOrAdmin;
   const showMetaTab = isOwnerOrAdmin;
 
   const activeTab = (() => {
     const tab = searchParams.get('tab');
+    if (tab === 'notifications') return 'notifications';
     if (tab === 'billing' && showBillingTab) return 'billing';
     if (tab === 'workspace' && showWorkspaceTab) return 'workspace';
     if (
@@ -66,30 +64,24 @@ export default function AccountSettingsPage() {
     ) {
       return 'meta';
     }
-    if (tab === 'clients' && showClientsTab) return 'clients';
-    if (tab === 'team' && showTeamTab) return 'team';
     if (tab === 'activity' && showActivityTab) return 'activity';
     return 'profile';
   })();
 
   const settingsTabs = useMemo(() => {
-    const tabs = [{ id: 'profile', label: 'Profile' }];
+    const tabs = [{ id: 'profile', label: 'You' }, { id: 'notifications', label: 'Notifications' }];
     if (showWorkspaceTab) tabs.unshift({ id: 'workspace', label: 'Workspace' });
     if (showBillingTab) tabs.push({ id: 'billing', label: 'Billing' });
-    if (showClientsTab) tabs.push({ id: 'clients', label: 'Clients' });
-    if (showTeamTab) tabs.push({ id: 'team', label: 'Team' });
     if (showActivityTab) tabs.push({ id: 'activity', label: 'Activity' });
-    if (showMetaTab) tabs.push({ id: 'meta', label: 'Meta Accounts' });
+    if (showMetaTab) tabs.push({ id: 'meta', label: 'Facebook login' });
     return tabs;
-  }, [showBillingTab, showWorkspaceTab, showClientsTab, showTeamTab, showActivityTab, showMetaTab]);
+  }, [showBillingTab, showWorkspaceTab, showActivityTab, showMetaTab]);
 
   const settingsMeta = useMemo(() => {
     const tabMeta = {
       billing: { title: 'Billing', description: 'Manage your socialHyve subscription and plan.' },
       workspace: { title: 'Workspace', description: PAGE_DESCRIPTIONS.workspace },
       profile: { title: 'Profile', description: PAGE_DESCRIPTIONS.profile },
-      clients: { title: 'Clients', description: PAGE_DESCRIPTIONS.clients },
-      team: { title: 'Team', description: PAGE_DESCRIPTIONS.team },
       activity: { title: 'Activity', description: PAGE_DESCRIPTIONS.activity },
       meta: { title: 'Meta accounts', description: PAGE_DESCRIPTIONS.metaAccounts },
     };
@@ -278,44 +270,28 @@ export default function AccountSettingsPage() {
     }
   };
 
+  // These moved to pages of their own.
+  if (searchParams.get('tab') === 'clients') return <Navigate to="/app/clients" replace />;
+  if (searchParams.get('tab') === 'team') return <Navigate to="/app/people?show=team" replace />;
+
   if (isLoading) {
     return <p className="text-muted-foreground">Loading settings…</p>;
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Settings</p>
-        <h2 className="font-display text-2xl font-bold">Workspace Settings</h2>
-        <p className="text-muted-foreground">Workspace, profile, clients, team, notifications, and Meta accounts</p>
-      </div>
+    <AppPage>
+      <PageBand title="Settings">
+        <BandTabs label="Settings section" tabs={settingsTabs} value={activeTab} onChange={setActiveTab} />
+      </PageBand>
 
       <TabsRoot value={activeTab} onValueChange={setActiveTab}>
-        <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-neutral-200 bg-paper/95 px-4 py-3 backdrop-blur-md supports-[backdrop-filter]:bg-paper/90 sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
-          <label htmlFor="settings-section" className="sr-only">
-            Settings section
-          </label>
-          <select
-            id="settings-section"
-            value={activeTab}
-            onChange={(e) => setActiveTab(e.target.value)}
-            className="flex h-11 w-full max-w-md appearance-none rounded-hyve-sm border border-neutral-200 bg-white px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-honey"
-          >
-            {settingsTabs.map((tab) => (
-              <option key={tab.id} value={tab.id}>
-                {tab.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
         {showWorkspaceTab && (
           <TabsContent value="workspace">
             <WorkspacePanel />
           </TabsContent>
         )}
 
-        <TabsContent value="profile" className="space-y-6">
+        <TabsContent value="profile" className="max-w-3xl space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
@@ -418,6 +394,9 @@ export default function AccountSettingsPage() {
         </CardContent>
       </Card>
 
+        </TabsContent>
+
+        <TabsContent value="notifications" className="max-w-3xl space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>In-app notifications</CardTitle>
@@ -525,18 +504,6 @@ export default function AccountSettingsPage() {
           </TabsContent>
         )}
 
-        {showClientsTab && (
-          <TabsContent value="clients">
-            <ClientsPanel />
-          </TabsContent>
-        )}
-
-        {showTeamTab && (
-          <TabsContent value="team">
-            <TeamPanel />
-          </TabsContent>
-        )}
-
         {showActivityTab && (
           <TabsContent value="activity">
             <ActivityLogPanel />
@@ -549,6 +516,6 @@ export default function AccountSettingsPage() {
           </TabsContent>
         )}
       </TabsRoot>
-    </div>
+    </AppPage>
   );
 }

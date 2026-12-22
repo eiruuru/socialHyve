@@ -7,7 +7,6 @@ import { FacebookReelsPreview } from './FacebookReelsPreview';
 import { FacebookStoriesPreview } from './FacebookStoriesPreview';
 import { InstagramPreviewPanel } from './InstagramPreviewPanel';
 import { PreviewFrame } from './PreviewFrame';
-import { IconTooltip } from '@/components/ui/IconTooltip';
 import { cn } from '@/lib/utils';
 
 export function PlatformPreviewTabs({
@@ -24,6 +23,8 @@ export function PlatformPreviewTabs({
   facebookAccountId = null,
   instagramAccountId = null,
   platformOverrides = {},
+  platform = null,
+  onPlatformChange,
 }) {
   const clientCtx = useOptionalClient();
   const clientId = clientIdProp || clientCtx?.activeClient?.id;
@@ -35,17 +36,22 @@ export function PlatformPreviewTabs({
   const showInstagram = publishInstagram;
   const showTabs = showFacebook && showInstagram;
 
-  const [tab, setTab] = useState(showFacebook ? 'facebook' : 'instagram');
+  const [ownTab, setOwnTab] = useState(showFacebook ? 'facebook' : 'instagram');
+  const tab = platform || ownTab;
+  const setTab = (next) => {
+    setOwnTab(next);
+    onPlatformChange?.(next);
+  };
 
   useEffect(() => {
-    if (tab === 'facebook' && !showFacebook) setTab('instagram');
-    if (tab === 'instagram' && !showInstagram) setTab('facebook');
-  }, [showFacebook, showInstagram, tab]);
+    if (ownTab === 'facebook' && !showFacebook) setOwnTab('instagram');
+    if (ownTab === 'instagram' && !showInstagram) setOwnTab('facebook');
+  }, [showFacebook, showInstagram, ownTab]);
 
   if (!showFacebook && !showInstagram) {
     return (
       <p className="text-sm text-muted-foreground">
-        Select at least one platform to see a preview.
+        Turn on Facebook or Instagram to see the preview.
       </p>
     );
   }
@@ -91,14 +97,13 @@ export function PlatformPreviewTabs({
           media={media}
           embedded
           facebookAccountId={facebookAccountId}
-          carouselMode={facebookPlacement === 'carousel'}
         />
       </PreviewFrame>
     );
   };
 
-  const renderPreview = (platform) => {
-    if (platform === 'facebook') {
+  const renderPreview = (which) => {
+    if (which === 'facebook') {
       return renderFacebookPreview();
     }
     return (
@@ -117,33 +122,25 @@ export function PlatformPreviewTabs({
     );
   };
 
-  const tabButton = (platform, Icon, label, description) => (
-    <IconTooltip title={label} description={description} className="min-w-0 flex-1">
-      <button
-        type="button"
-        onClick={() => setTab(platform)}
-        aria-label={`${label} preview`}
-        className={cn(
-          'flex w-full min-w-0 items-center justify-center border-b-2 pb-2 transition-colors',
-          tab === platform
-            ? 'border-honey text-ink'
-            : 'border-transparent text-muted-foreground hover:text-ink'
-        )}
-      >
-        <Icon className="h-5 w-5" />
-      </button>
-    </IconTooltip>
-  );
-
-  if (!showTabs) {
-    return renderPreview(tab);
-  }
+  if (!showTabs) return renderPreview(showFacebook ? 'facebook' : 'instagram');
 
   return (
     <div className="min-w-0">
-      <div className="mb-3 flex min-w-0 gap-2">
-        {showFacebook && tabButton('facebook', Facebook, 'Facebook', 'Preview as a Facebook post')}
-        {showInstagram && tabButton('instagram', Instagram, 'Instagram', 'Preview as an Instagram post')}
+      <div role="group" aria-label="Preview for" className="mb-3 inline-flex gap-1 rounded-full border border-neutral-200 bg-white p-1">
+        {[['facebook', 'Facebook', Facebook], ['instagram', 'Instagram', Instagram]].map(([id, label, Icon]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={cn(
+              'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors md:h-9',
+              tab === id ? 'bg-ink text-white' : 'text-neutral-600 hover:text-ink',
+            )}
+          >
+            <Icon className="h-4 w-4" aria-hidden /> {label}
+          </button>
+        ))}
       </div>
       {renderPreview(tab)}
     </div>

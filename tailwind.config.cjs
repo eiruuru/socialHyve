@@ -1,3 +1,5 @@
+const hivePalette = require('./hive-palette.cjs');
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ['class'],
@@ -5,9 +7,9 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Baloo 2"', 'system-ui', 'sans-serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'monospace'],
+        display: ['Outfit', 'system-ui', 'sans-serif'],
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -23,7 +25,11 @@ module.exports = {
         'hyve-md': 'var(--shadow-md)',
         'hyve-lg': 'var(--shadow-lg)',
       },
+      transitionTimingFunction: {
+        hive: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
       colors: {
+        ...hivePalette,
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {
@@ -60,30 +66,36 @@ module.exports = {
           accent: 'hsl(var(--sidebar-accent))',
           border: 'hsl(var(--sidebar-border))',
         },
+        // Plain values so opacity modifiers such as bg-ink/80 work. Keep in step with index.css.
         honey: {
-          DEFAULT: 'var(--honey)',
-          dark: 'var(--honey-dark)',
-          light: 'var(--honey-light)',
+          DEFAULT: '#F8C025',
+          dark: '#8A5C00',
+          light: '#FEF0C7',
         },
         ink: {
-          DEFAULT: 'var(--ink)',
-          soft: 'var(--ink-soft)',
+          DEFAULT: '#231F20',
+          soft: '#2E292A',
         },
         paper: {
-          DEFAULT: 'var(--paper)',
-          alt: 'var(--paper-alt)',
+          DEFAULT: '#FFF8F0',
+          alt: '#F6EEE3',
         },
         neutral: {
-          50: 'var(--n-50)',
-          100: 'var(--n-100)',
-          200: 'var(--n-200)',
-          300: 'var(--n-300)',
-          400: 'var(--n-400)',
-          500: 'var(--n-500)',
-          600: 'var(--n-600)',
-          700: 'var(--n-700)',
-          800: 'var(--n-800)',
+          50: '#FFFCF8',
+          100: '#F6EEE3',
+          200: '#E9DECF',
+          300: '#D6C8B3',
+          400: '#A4957F',
+          500: '#75695A',
+          600: '#5D5142',
+          700: '#40382F',
+          800: '#2E292A',
+          900: '#231F20',
+          950: '#231F20',
         },
+        coral: { DEFAULT: '#C24A37', ...hivePalette.coral },
+        moss: { DEFAULT: '#3B7136', pale: '#E7F2E4' },
+        rust: { DEFAULT: '#A3422A', pale: '#F5E1DB' },
         status: {
           draft: 'var(--s-draft)',
           pending: 'var(--s-pending)',
@@ -97,12 +109,17 @@ module.exports = {
         },
       },
       keyframes: {
+        'page-in': {
+          from: { opacity: '0', transform: 'translateY(6px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
         'progress-indeterminate': {
           '0%': { transform: 'translateX(-100%)' },
           '100%': { transform: 'translateX(400%)' },
         },
       },
       animation: {
+        'page-in': 'page-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1)',
         'progress-indeterminate': 'progress-indeterminate 1.2s ease-in-out infinite',
       },
     },

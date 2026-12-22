@@ -1,51 +1,16 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/lib/AuthContext';
-import { listPostComments, addPostComment } from '@/lib/posts';
+import { formatDistanceToNow } from 'date-fns';
+import { Lock } from 'lucide-react';
+import { HexAvatar } from '@/components/brand/HexAvatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/lib/AuthContext';
+import { addPostComment, listPostComments } from '@/lib/posts';
 import { showToast } from '@/lib/toast';
 
-function CommentBubble({ comment, isOwn }) {
-  const initial = (comment.authorEmail || '?').slice(0, 2).toUpperCase();
-  const isPrivate = comment.visibility === 'internal';
-
-  if (isOwn) {
-    return (
-      <div className="flex justify-end gap-2.5">
-        <div className="max-w-[80%]">
-          {isPrivate && (
-            <p className="mb-0.5 text-right text-[10px] text-muted-foreground">Private</p>
-          )}
-          <div className="rounded-[14px_14px_4px_14px] bg-honey-light px-3.5 py-2.5 text-sm">
-            {comment.body}
-          </div>
-        </div>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-status-scheduled text-xs font-bold text-white">
-          {initial}
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex gap-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-honey-dark text-xs font-bold text-white">
-        {initial}
-      </span>
-      <div className="max-w-[80%]">
-        {isPrivate && (
-          <p className="mb-0.5 text-[10px] text-muted-foreground">Private</p>
-        )}
-        <div className="rounded-[14px_14px_14px_4px] bg-neutral-100 px-3.5 py-2.5 text-sm">
-          {comment.body}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function CommentThread({ postId, readOnly = false, teamView = true }) {
+/** `names` maps user ids to people we know; anyone else is shown by their side of the table. */
+export function CommentThread({ postId, readOnly = false, teamView = true, names }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
@@ -58,69 +23,67 @@ export function CommentThread({ postId, readOnly = false, teamView = true }) {
     enabled: !!postId,
   });
 
-  const enriched = comments.map((c) => ({
-    ...c,
-    authorEmail: c.user_id === user?.id ? user.email : 'Reviewer',
-  }));
+  const authorName = ({ user_id: userId, author_name: signedAs }) => {
+    if (signedAs) return signedAs;
+    if (userId === user?.id) return 'You';
+    return names?.get(userId) || (teamView ? 'Client' : 'The team');
+  };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (!body.trim()) return;
     setSaving(true);
     try {
-      const visibility = teamView && isPrivate ? 'internal' : 'client';
-      await addPostComment(postId, body.trim(), visibility);
+      await addPostComment(postId, body.trim(), teamView && isPrivate ? 'internal' : 'client');
       setBody('');
       setIsPrivate(false);
       queryClient.invalidateQueries({ queryKey: ['post-comments', postId] });
     } catch (err) {
-      showToast({ title: 'Could not post comment', description: err.message, variant: 'error' });
+      showToast({ title: 'Could not post the comment', description: err.message, variant: 'error' });
     } finally {
       setSaving(false);
     }
   };
 
-  if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading comments…</p>;
-  }
-
   return (
-    <div className="space-y-4">
-      <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">
-        Feedback
-      </h4>
-      {enriched.length === 0 ? (
-        <p className="text-sm text-neutral-500">No comments yet.</p>
-      ) : (
-        <div className="space-y-3">
-          {enriched.map((c) => (
-            <CommentBubble key={c.id} comment={c} isOwn={c.user_id === user?.id} />
-          ))}
-        </div>
-      )}
-      {!readOnly && (
-        <form onSubmit={handleSubmit} className="space-y-2">
-          <Textarea
-            placeholder="Add feedback…"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={3}
-          />
-          {teamView && (
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={isPrivate}
-                onChange={(e) => setIsPrivate(e.target.checked)}
-              />
-              Private (invisible to clients)
-            </label>
-          )}
-          <Button type="submit" size="sm" disabled={saving || !body.trim()}>
-            {saving ? 'Sending…' : 'Add comment'}
-          </Button>
+    <section className="rounded-[20px] border border-neutral-200 bg-white p-5" aria-label="Comments">
+      <h2 className="font-display text-xl font-semibold">Comments</h2>
+      {isLoading ? <p className="mt-3 text-sm text-neutral-500">Loading comments…</p> : comments.length ? (
+        <ul className="mt-4 space-y-4">
+          {comments.map((comment) => {
+            const name = authorName(comment);
+            return (
+              <li key={comment.id} className="flex gap-3">
+                <HexAvatar name={name === 'You' ? user?.user_metadata?.full_name || user?.email || 'You' : name} size={32} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm">
+                    <span className="font-semibold">{name}</span>
+                    <span className="text-neutral-500">{formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}</span>
+                    {comment.visibility === 'internal' ? (
+                      <span className="inline-flex items-center gap-1 text-neutral-500"><Lock className="h-3 w-3" aria-hidden />Team only</span>
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px]">{comment.body}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="mt-2 text-sm text-neutral-500">No comments yet.</p>}
+      {readOnly ? null : (
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+          <Textarea aria-label="Write a comment" placeholder="Write a comment" value={body} onChange={(event) => setBody(event.target.value)} className="min-h-[84px]" rows={3} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {teamView ? (
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-neutral-600">
+                <input type="checkbox" className="h-4 w-4 accent-ink" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} />
+                Only my team sees this
+              </label>
+            ) : <span />}
+            <Button type="submit" size="sm" variant="dark" disabled={saving || !body.trim()}>{saving ? 'Sending…' : 'Comment'}</Button>
+          </div>
         </form>
       )}
-    </div>
+    </section>
   );
 }

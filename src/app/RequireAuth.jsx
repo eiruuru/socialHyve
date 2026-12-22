@@ -27,7 +27,7 @@ export function RequireAuth() {
   if (isLoadingAuth || (isAuthenticated && !passwordCheckDone)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper">
-        <EmptyHiveState title="Loading the hive…" compact />
+        <EmptyHiveState title="Loading…" compact />
       </div>
     );
   }

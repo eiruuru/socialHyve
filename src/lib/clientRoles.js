@@ -11,12 +11,12 @@ const LEGACY_CLIENT_ROLES = {
 };
 
 export const CLIENT_ROLE_OPTIONS = [
-  { value: CLIENT_ROLE.APPROVER, label: 'Creatives QA' },
+  { value: CLIENT_ROLE.APPROVER, label: 'Reviewer' },
   { value: CLIENT_ROLE.VIEWER, label: 'Guest' },
 ];
 
 const CLIENT_ROLE_LABELS = {
-  [CLIENT_ROLE.APPROVER]: 'Creatives QA',
+  [CLIENT_ROLE.APPROVER]: 'Reviewer',
   [CLIENT_ROLE.VIEWER]: 'Guest',
 };
 
@@ -69,4 +69,11 @@ export function canSchedulePosts(membership) {
   if (!membership) return false;
   if (!membership.isClientOnly) return true;
   return hasCreativesQaAccess(membership);
+}
+
+/** Client reviewers, owners, admins and managers decide on posts. Editors send them for review. */
+export function canApprovePosts(membership) {
+  if (!membership) return false;
+  if (membership.isClientOnly) return hasCreativesQaAccess(membership);
+  return !!membership.canManageTeam || !!membership.isManager;
 }

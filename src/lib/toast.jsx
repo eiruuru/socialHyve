@@ -22,8 +22,8 @@ export function showToast({
 
 const variantStyles = {
   default: 'border-neutral-200 bg-white text-ink',
-  success: 'border-emerald-200 bg-[#DFF3E6] text-status-published',
-  error: 'border-red-200 bg-[#FCE4E3] text-[#A62E2B]',
+  success: 'border-emerald-200 bg-moss-pale text-status-published',
+  error: 'border-red-200 bg-rust-pale text-rust',
   info: 'border-honey/30 bg-honey-light/40 text-ink',
 };
 

@@ -27,6 +27,7 @@ export function WorkspacePanel() {
   const [timezone, setTimezone] = useState(getBrowserTimezone());
   const [savingName, setSavingName] = useState(false);
   const [savingDefaults, setSavingDefaults] = useState(false);
+  const [savingRule, setSavingRule] = useState(false);
 
   const { data: org, isLoading } = useQuery({
     queryKey: ['organization'],
@@ -94,6 +95,19 @@ export function WorkspacePanel() {
     }
   };
 
+  const handleApprovalRule = async (needed) => {
+    setSavingRule(true);
+    try {
+      await updateOrganizationSettings({ require_approval_before_publish: needed });
+      await queryClient.invalidateQueries({ queryKey: ['organization'] });
+      showToast({ title: needed ? 'Posts now need a yes first' : 'Posts can go out without a yes', variant: 'success' });
+    } catch (err) {
+      showToast({ title: 'That did not save', description: err.message, variant: 'error' });
+    } finally {
+      setSavingRule(false);
+    }
+  };
+
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Loading workspace…</p>;
   }
@@ -104,7 +118,7 @@ export function WorkspacePanel() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Your workspace name appears in the sidebar. Language, region, and timezone defaults apply
+        Language, region, and timezone defaults apply
         to new clients and scheduling when a client has not set its own timezone.
       </p>
 
@@ -112,7 +126,7 @@ export function WorkspacePanel() {
         <CardHeader>
           <CardTitle>Workspace name</CardTitle>
           <CardDescription>
-            Shown at the top of the sidebar for everyone in this workspace.
+            Your team and clients see this name.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -192,6 +206,27 @@ export function WorkspacePanel() {
               {savingDefaults ? 'Saving…' : 'Save language and region defaults'}
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Approval</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-ink"
+              checked={org?.require_approval_before_publish !== false}
+              disabled={savingRule}
+              onChange={(event) => handleApprovalRule(event.target.checked)}
+            />
+            <span>
+              <span className="block font-semibold">Every post needs a yes before it is scheduled or published</span>
+              <span className="mt-0.5 block text-sm text-neutral-600">A client, manager or admin gives it. Admins can still go ahead without one from the post page.</span>
+            </span>
+          </label>
         </CardContent>
       </Card>
     </div>

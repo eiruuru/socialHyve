@@ -1,234 +1,102 @@
-import { useLayoutEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { LogOut, Plus, Settings, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { clearModalLocks } from '@/lib/clearModalLocks';
-import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useMembership } from '@/lib/membershipContext';
 import { useClient } from '@/lib/clientContext';
 import { useWorkspace } from '@/lib/WorkspaceContext';
-import { Logo } from '@/components/brand/Logo';
-import { ClientSwitcher } from '@/components/ClientSwitcher';
+import { getProfile } from '@/lib/profile';
+import { HexMark } from '@/components/brand/HexMark';
+import { HexAvatar } from '@/components/brand/HexAvatar';
+import { Button } from '@/components/ui/button';
+import { Menu, menuItemClass } from '@/components/shell/Menu';
+import { QuickSearch } from '@/components/shell/QuickSearch';
 import { useNavigateOnClientSwitch } from '@/app/useNavigateOnClientSwitch';
 import { cn } from '@/lib/utils';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { HeaderClientSwitcher } from '@/components/HeaderClientSwitcher';
-import { IconTooltip } from '@/components/ui/IconTooltip';
 import { formatRoleLabel } from '@/lib/clientRoles';
 import { NotificationsProvider } from '@/lib/notifications/NotificationsProvider';
 import { PendingClientInviteNotifier } from '@/lib/PendingClientInviteNotifier';
-import { buildNavGroups, getBottomNavItems, helpNavItem, settingsNavItem } from '@/app/navConfig';
+import { buildPhoneNav, buildRailNav, canCreatePosts } from '@/app/navConfig';
 import { MobileBottomNav } from '@/app/MobileBottomNav';
-import {
-  DEVICE_TIERS,
-  useDeviceTier,
-  useStandaloneDisplay,
-} from '@/lib/deviceTier';
+import { DEVICE_TIERS, useDeviceTier, useStandaloneDisplay } from '@/lib/deviceTier';
 
-const SIDEBAR_COLLAPSED_KEY = 'socialhyve_sidebar_collapsed';
-
-function useSidebarCollapsed() {
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  const toggleCollapsed = () => {
-    setCollapsed((current) => {
-      const next = !current;
-      try {
-        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
-
-  return { collapsed, toggleCollapsed };
-}
-
-function SidebarLink({ to, label, icon: Icon, highlight = false, onNavigate, collapsed }) {
-  const link = (
+function RailLink({ to, label, title, icon: Icon }) {
+  return (
     <NavLink
       to={to}
-      onClick={onNavigate}
+      title={title}
       className={({ isActive }) =>
         cn(
-          'flex min-h-11 items-center rounded-hyve-sm py-2 text-sm font-medium transition-colors',
-          collapsed ? 'justify-center px-2' : 'gap-3 px-3',
-          highlight
-            ? cn(
-                'mb-1 bg-honey text-white shadow-hyve-sm',
-                isActive ? 'ring-2 ring-honey-light/60' : 'hover:bg-honey-dark',
-              )
-            : isActive
-              ? 'bg-sidebar-accent text-white'
-              : 'text-neutral-200 hover:bg-sidebar-accent hover:text-white',
+          'flex w-full flex-col items-center gap-1 rounded-[14px] py-2.5 text-xs font-semibold transition-colors',
+          isActive ? 'bg-honey text-ink' : 'text-white/70 hover:bg-white/10 hover:text-white',
         )
       }
     >
-      <Icon className="h-4 w-4 shrink-0" />
-      {!collapsed ? <span className="truncate">{label}</span> : null}
+      <Icon className="h-5 w-5" aria-hidden />
+      {label}
     </NavLink>
   );
-
-  if (collapsed) {
-    return (
-      <IconTooltip title={label} side="right" className="block w-full">
-        {link}
-      </IconTooltip>
-    );
-  }
-
-  return link;
 }
 
-function HeaderNavIcon({ to, label, icon: Icon }) {
+function Rail({ nav, homeTo }) {
   return (
-    <IconTooltip title={label} side="bottom">
-      <NavLink
-        to={to}
-        className={({ isActive }) =>
-          cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-hyve-sm transition-colors',
-            isActive
-              ? 'bg-sidebar-accent text-white'
-              : 'text-neutral-200 hover:bg-sidebar-accent hover:text-white',
-          )
-        }
-        aria-label={label}
-      >
-        <Icon className="h-5 w-5" />
-      </NavLink>
-    </IconTooltip>
-  );
-}
-
-function NavGroup({ label, items, onNavigate, collapsed, showDivider = false }) {
-  return (
-    <div className={cn(showDivider && 'border-t border-sidebar-border pt-2')}>
-      {label && !collapsed ? (
-        <p className="px-3 pb-1.5 pt-5 text-[10px] font-semibold uppercase tracking-wider text-neutral-500 first:pt-1">
-          {label}
-        </p>
-      ) : null}
-      <div className="space-y-0.5">
-        {items.map(({ to, label: itemLabel, icon, highlight }) => (
-          <SidebarLink
-            key={to}
-            to={to}
-            label={itemLabel}
-            icon={icon}
-            highlight={highlight}
-            onNavigate={onNavigate}
-            collapsed={collapsed}
-          />
-        ))}
+    <nav
+      aria-label="Main navigation"
+      className="sticky top-3 z-30 my-3 ml-3 flex h-[calc(100dvh-1.5rem)] w-[84px] shrink-0 flex-col items-center rounded-[24px] bg-ink px-2 py-4"
+    >
+      <Link to={homeTo} aria-label="socialHyve home" className="mb-5 rounded-[12px]">
+        <HexMark variant="dark" size={42} />
+      </Link>
+      <div className="no-scrollbar flex w-full flex-1 flex-col gap-1 overflow-y-auto">
+        {nav.main.map((item) => <RailLink key={item.to} {...item} />)}
       </div>
-    </div>
+      <div className="flex w-full flex-col gap-1 pt-2">
+        {nav.bottom.map((item) => <RailLink key={item.to} {...item} />)}
+      </div>
+    </nav>
   );
 }
 
-function SidebarPanel({
-  membership,
-  workspace,
-  user,
-  roleDisplay,
-  showClientSwitcher,
-  navGroups,
-  onNavigate,
-  collapsed,
-  onToggleCollapse,
-}) {
-  const { activeClient } = useClient();
-  const workspaceInitial = workspace?.name?.trim()?.charAt(0)?.toUpperCase() || 'W';
-
+function AccountMenu({ name, email, role, workspaceName, isTeam, onSignOut }) {
   return (
-    <>
-      <div className={cn('border-b border-sidebar-border py-4', collapsed ? 'px-2' : 'px-5')}>
-        {workspace?.name && !membership.isClientOnly ? (
-          collapsed ? (
-            <IconTooltip title={workspace.name} side="right" className="mx-auto block w-fit">
-              <div
-                className="mx-auto flex h-10 w-10 items-center justify-center rounded-hyve-sm bg-honey text-sm font-bold text-white shadow-hyve-sm"
-                aria-hidden
-              >
-                {workspaceInitial}
-              </div>
-            </IconTooltip>
-          ) : (
-            <div
-              className="mb-3 truncate rounded-hyve-sm bg-honey px-3 py-2 text-sm font-semibold text-white shadow-hyve-sm"
-              title={workspace.name}
-            >
-              {workspace.name}
-            </div>
-          )
-        ) : null}
-        {showClientSwitcher ? (
-          collapsed ? (
-            <div className={workspace?.name && !membership.isClientOnly ? 'mt-3' : undefined}>
-              <IconTooltip title={activeClient?.name || 'Switch client'} side="right" className="block w-full">
-                <HeaderClientSwitcher iconOnly menuPlacement="right" className="w-full" />
-              </IconTooltip>
-            </div>
-          ) : (
-            <ClientSwitcher />
-          )
-        ) : null}
-        {!collapsed ? (
-          <>
-            <p className={cn('truncate text-xs text-neutral-400', showClientSwitcher && 'mt-3')}>
-              Signed in as {user?.email}
+    <Menu
+      align="right"
+      label="Your account"
+      trigger={(props) => (
+        <button {...props} aria-label="Your account" className="flex h-11 w-11 items-center justify-center rounded-full">
+          <HexAvatar name={name || email || '?'} size={36} />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          <div className="border-b border-neutral-200 px-3 pb-3 pt-2">
+            <p className="truncate text-sm font-semibold">{name || email}</p>
+            {name ? <p className="truncate text-xs text-neutral-500">{email}</p> : null}
+            <p className="mt-1 text-xs text-neutral-500">
+              {[role, workspaceName].filter(Boolean).join(' at ')}
             </p>
-            {roleDisplay ? (
-              <p className="mt-0.5 text-xs capitalize text-neutral-500">{roleDisplay}</p>
+          </div>
+          <div className="pt-1.5">
+            {isTeam ? (
+              <Link to="/app/people" onClick={close} className={cn(menuItemClass, 'md:hidden')}>
+                <Users className="h-4 w-4" aria-hidden /> People
+              </Link>
             ) : null}
-          </>
-        ) : null}
-      </div>
-
-      <nav className={cn('flex-1 space-y-2 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')}>
-        {navGroups.map((group, index) => (
-          <NavGroup
-            key={group.label ?? 'primary'}
-            label={group.label}
-            items={group.items}
-            onNavigate={onNavigate}
-            collapsed={collapsed}
-            showDivider={collapsed && index > 0}
-          />
-        ))}
-      </nav>
-
-      <div className={cn('border-t border-sidebar-border p-2', collapsed ? 'px-2' : 'px-3')}>
-        {collapsed ? (
-          <IconTooltip title="Expand sidebar" side="right" className="block w-full">
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              className="flex min-h-10 w-full items-center justify-center rounded-hyve-sm text-neutral-400 transition-colors hover:bg-sidebar-accent hover:text-white"
-              aria-label="Expand sidebar"
-            >
-              <ChevronRight className="h-4 w-4" />
+            <Link to="/app/settings/account" onClick={close} className={menuItemClass}>
+              <Settings className="h-4 w-4" aria-hidden /> Settings
+            </Link>
+            <button type="button" onClick={onSignOut} className={menuItemClass}>
+              <LogOut className="h-4 w-4" aria-hidden /> Sign out
             </button>
-          </IconTooltip>
-        ) : (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="flex min-h-10 w-full items-center gap-2 rounded-hyve-sm px-3 text-sm text-neutral-400 transition-colors hover:bg-sidebar-accent hover:text-white"
-            aria-label="Collapse sidebar"
-          >
-            <ChevronLeft className="h-4 w-4 shrink-0" />
-            <span>Collapse</span>
-          </button>
-        )}
-      </div>
-    </>
+          </div>
+        </>
+      )}
+    </Menu>
   );
 }
 
@@ -238,127 +106,70 @@ export function AppLayout() {
   const clientCtx = useClient();
   const { workspace } = useWorkspace();
   const location = useLocation();
-  const tier = useDeviceTier();
+  const isPhone = useDeviceTier() === DEVICE_TIERS.MOBILE;
   const standalone = useStandaloneDisplay();
-  const { collapsed: sidebarCollapsed, toggleCollapsed: toggleSidebarCollapsed } = useSidebarCollapsed();
   useNavigateOnClientSwitch();
+
+  const { data: profile } = useQuery({
+    queryKey: ['profile', user?.id],
+    queryFn: getProfile,
+    enabled: !!user?.id,
+    staleTime: 60_000,
+  });
 
   useLayoutEffect(() => {
     clearModalLocks();
+    window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const isWide = location.pathname.includes('/calendar')
-    || location.pathname.includes('/interactions');
-  const isMobile = tier === DEVICE_TIERS.MOBILE;
-  const showHeaderUtilityNav = !isMobile;
-  const showSidebar = !isMobile;
-
-  const navGroups = buildNavGroups(membership, clientCtx, tier);
-  const bottomNavItems = isMobile ? getBottomNavItems(membership, clientCtx, tier) : [];
-  const showClientSwitcher = !membership.isClientOnly
-    || (membership.isClientOnly && clientCtx.clients.length > 1);
-
-  const roleDisplay = membership.roleLabel
-    ? formatRoleLabel(membership.roleLabel)
-    : null;
-
-  const shellPadding = cn(
-    'px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))]',
-    'sm:px-3 sm:pb-3 sm:pt-[calc(0.75rem+env(safe-area-inset-top,0px))]',
-    'pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))]',
-    'sm:pl-[max(0.75rem,env(safe-area-inset-left,0px))] sm:pr-[max(0.75rem,env(safe-area-inset-right,0px))]',
-  );
+  const nav = buildRailNav(membership);
+  const showSwitcher = !membership.isClientOnly || clientCtx.clients.length > 1;
+  const showCreate = canCreatePosts(membership, clientCtx);
+  const composing = /^\/app\/posts\/(new|[^/]+\/edit)/.test(location.pathname);
 
   return (
     <NotificationsProvider>
       <PendingClientInviteNotifier />
-      <div
-        className={cn(
-          'flex min-h-[100dvh] flex-col gap-2 bg-paper sm:gap-3',
-          standalone && 'standalone-app',
-          showSidebar
-            ? cn('box-border h-dvh', shellPadding)
-            : cn(
-                shellPadding,
-                isMobile && 'pb-[calc(4rem+env(safe-area-inset-bottom,0px))]',
-              ),
-        )}
+      <a
+        href="#main"
+        className="sr-only z-[60] rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        <header className="app-chrome-panel flex h-14 shrink-0 items-center justify-between gap-3 px-4 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
-            <Logo variant="dark" />
-          </div>
-          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-            {showHeaderUtilityNav ? (
-              <>
-                <div className="flex items-center gap-0.5">
-                  {showClientSwitcher ? <HeaderClientSwitcher iconOnly /> : null}
-                  <HeaderNavIcon
-                    to={settingsNavItem.to}
-                    label={settingsNavItem.label}
-                    icon={settingsNavItem.icon}
-                  />
-                  <HeaderNavIcon
-                    to={helpNavItem.to}
-                    label={helpNavItem.label}
-                    icon={helpNavItem.icon}
-                  />
-                </div>
-                <div
-                  className="mx-1 h-6 w-px shrink-0 bg-sidebar-border/80"
-                  role="separator"
-                  aria-orientation="vertical"
-                />
-              </>
-            ) : null}
-            {showClientSwitcher && isMobile ? <HeaderClientSwitcher /> : null}
-            <NotificationBell variant="icon" />
-            <button
-              type="button"
-              onClick={logout}
-              className="flex min-h-11 shrink-0 items-center gap-2 rounded-hyve-sm px-3 py-2 text-sm text-neutral-200 transition-colors hover:bg-sidebar-accent hover:text-white"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
-          </div>
-        </header>
-
-        <div className={cn('flex min-h-0 flex-1 gap-2 sm:gap-3')}>
-          {showSidebar ? (
-            <aside
-              className={cn(
-                'app-chrome-panel flex min-h-0 shrink-0 flex-col overflow-hidden transition-[width] duration-200 ease-out',
-                sidebarCollapsed ? 'w-16' : 'w-60',
-              )}
-            >
-              <SidebarPanel
-                membership={membership}
-                workspace={workspace}
-                user={user}
-                roleDisplay={roleDisplay}
-                showClientSwitcher={showClientSwitcher && isMobile}
-                navGroups={navGroups}
-                collapsed={sidebarCollapsed}
-                onToggleCollapse={toggleSidebarCollapsed}
+        Skip to the page
+      </a>
+      <div className={cn('flex min-h-[100dvh] items-start bg-paper', standalone && 'standalone-app')}>
+        {isPhone ? null : <Rail nav={nav} homeTo={nav.main[0]?.to ?? '/app'} />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center gap-2 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] md:px-6 md:pb-4 md:pt-4 xl:px-8">
+            {isPhone ? <HexMark size={36} className="mr-1" /> : null}
+            {showSwitcher ? <HeaderClientSwitcher className="max-w-[16rem]" /> : null}
+            {membership.isOrgTeam ? <QuickSearch /> : null}
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {showCreate && !isPhone && !composing ? (
+                <Button asChild>
+                  <Link to="/app/posts/new">
+                    <Plus className="h-4 w-4" aria-hidden /> New post
+                  </Link>
+                </Button>
+              ) : null}
+              <NotificationBell variant="icon" />
+              <AccountMenu
+                name={profile?.full_name}
+                email={user?.email}
+                role={membership.roleLabel ? formatRoleLabel(membership.roleLabel) : ''}
+                workspaceName={workspace?.name}
+                isTeam={membership.isOrgTeam}
+                onSignOut={logout}
               />
-            </aside>
-          ) : null}
-
-          <main className="app-content-panel min-h-0 min-w-0 flex-1 overflow-y-auto">
-            <div
-              className={cn(
-                'mx-auto w-full',
-                'p-3 sm:p-4 md:p-5 lg:p-8',
-                isWide && !isMobile ? 'max-w-none' : !isMobile && !isWide && 'lg:max-w-6xl',
-              )}
-            >
-              <Outlet />
             </div>
+          </header>
+          <main
+            id="main"
+            className={cn('w-full min-w-0 px-4 md:px-6 md:pb-10 xl:px-8', isPhone && 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]')}
+          >
+            <Outlet />
           </main>
         </div>
-
-        {isMobile && <MobileBottomNav items={bottomNavItems} />}
+        {isPhone ? <MobileBottomNav items={buildPhoneNav(membership)} showCreate={showCreate} /> : null}
       </div>
     </NotificationsProvider>
   );

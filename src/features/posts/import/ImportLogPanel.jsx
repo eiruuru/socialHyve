@@ -112,7 +112,7 @@ export function ImportLogPanel({
       <CardContent className="space-y-3">
         {hasLive && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-honey-dark">
+            <p className="text-xs font-semibold text-honey-dark">
               {liveSession.inProgress ? 'In progress' : 'Latest import'}
             </p>
             <div className="rounded-hyve-sm border border-honey/30 bg-honey-light/20">
@@ -134,7 +134,7 @@ export function ImportLogPanel({
         {hasHistory && (
           <div className="space-y-2">
             {hasLive && (
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Previous imports
               </p>
             )}

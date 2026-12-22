@@ -32,15 +32,8 @@ function normalizePath(pathname) {
 
 /** Routes blocked below a minimum tier. Unlisted routes are allowed on all tiers. */
 const ROUTE_MIN_TIER = [
-  { pattern: /^\/app\/calendar(\/|$)/, minTier: DEVICE_TIERS.TABLET },
   { pattern: /^\/app\/interactions(\/|$)/, minTier: DEVICE_TIERS.TABLET },
   { pattern: /^\/app\/posts\/import(\/|$)/, minTier: DEVICE_TIERS.TABLET },
-  { pattern: /^\/app\/settings\/canva(\/|$)/, minTier: DEVICE_TIERS.TABLET },
-  { pattern: /^\/app\/settings\/accounts(\/|$)/, minTier: DEVICE_TIERS.TABLET },
-  { pattern: /^\/app\/settings\/meta(\/|$)/, minTier: DEVICE_TIERS.TABLET },
-  { pattern: /^\/app\/help(\/|$)/, minTier: DEVICE_TIERS.TABLET },
-  { pattern: /^\/app\/clients(\/|$)/, minTier: DEVICE_TIERS.DESKTOP },
-  { pattern: /^\/app\/team(\/|$)/, minTier: DEVICE_TIERS.DESKTOP },
 ];
 
 export function isRouteAllowed(pathname, tier = DEVICE_TIERS.DESKTOP) {
@@ -53,26 +46,9 @@ export function isRouteAllowed(pathname, tier = DEVICE_TIERS.DESKTOP) {
   return true;
 }
 
-export function getDefaultAppPath(tier) {
-  if (tier === DEVICE_TIERS.MOBILE) return '/app/queue';
-  return '/app/calendar';
-}
-
-/** On phone, calendar routes are unavailable — send users to the queue instead. */
-export function resolveTierAppPath(path, tier = DEVICE_TIERS.DESKTOP) {
-  if (tier !== DEVICE_TIERS.MOBILE) return path;
-  if (path === '/app/calendar' || path.startsWith('/app/calendar/') || path.startsWith('/app/calendar?')) {
-    return '/app/queue';
-  }
-  return path;
-}
 
 export function isSimplifiedComposerTier(tier) {
   return tier === DEVICE_TIERS.MOBILE || tier === DEVICE_TIERS.TABLET;
-}
-
-export function isTabletCalendarTier(tier) {
-  return tier === DEVICE_TIERS.TABLET;
 }
 
 export function useDeviceTier() {

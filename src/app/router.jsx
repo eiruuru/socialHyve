@@ -5,6 +5,8 @@ import { RequireAuth } from '@/app/RequireAuth';
 import { AppShell } from '@/app/AppShell';
 import { AppIndexRedirect } from '@/app/AppIndexRedirect';
 import { DeviceRouteGuard } from '@/app/DeviceRouteGuard';
+import { TeamOnly } from '@/app/TeamOnly';
+import { ToClientPage } from '@/app/ToClientPage';
 import { RequirePlatformAdmin } from '@/app/RequirePlatformAdmin';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { lazyWithRetry } from '@/app/lazyWithRetry';
@@ -20,6 +22,8 @@ const TermsPage = lazyWithRetry(() => import('@/pages/TermsPage'));
 const AcceptableUsePage = lazyWithRetry(() => import('@/pages/AcceptableUsePage'));
 const MarketingCapturePage = lazyWithRetry(() => import('@/pages/MarketingCapturePage'));
 const LoginPage = lazyWithRetry(() => import('@/pages/LoginPage'));
+const HomePage = lazyWithRetry(() => import('@/pages/HomePage'));
+const DemoStart = lazyWithRetry(() => import('@/demo/DemoStart'));
 const CalendarPage = lazyWithRetry(() => import('@/pages/CalendarPage'));
 const QueuePage = lazyWithRetry(() => import('@/pages/QueuePage'));
 const PostComposerPage = lazyWithRetry(() => import('@/pages/PostComposerPage'));
@@ -27,13 +31,10 @@ const PostImportPage = lazyWithRetry(() => import('@/pages/PostImportPage'));
 const PostPageSwitch = lazyWithRetry(() => import('@/app/PostPageSwitch').then((m) => ({ default: m.PostPageSwitch })));
 const InteractionsPage = lazyWithRetry(() => import('@/pages/InteractionsPage'));
 const MetaConnectionPage = lazyWithRetry(() => import('@/pages/MetaConnectionPage'));
-const ConnectedAccountsPage = lazyWithRetry(() => import('@/pages/ConnectedAccountsPage'));
-const CanvaSettingsPage = lazyWithRetry(() => import('@/pages/CanvaSettingsPage'));
 const AccountSettingsPage = lazyWithRetry(() => import('@/pages/AccountSettingsPage'));
 const ClientsPage = lazyWithRetry(() => import('@/pages/ClientsPage'));
-const TeamPage = lazyWithRetry(() => import('@/pages/TeamPage'));
-const ClientMembersPage = lazyWithRetry(() => import('@/pages/ClientMembersPage'));
-const ClientReviewPage = lazyWithRetry(() => import('@/pages/ClientReviewPage'));
+const ClientPage = lazyWithRetry(() => import('@/pages/ClientPage'));
+const PeoplePage = lazyWithRetry(() => import('@/pages/PeoplePage'));
 const HelpPage = lazyWithRetry(() => import('@/pages/HelpPage'));
 const AdminLayout = lazyWithRetry(() => import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 const AdminDashboardPage = lazyWithRetry(() => import('@/pages/admin/AdminDashboardPage'));
@@ -47,7 +48,7 @@ const AdminUserPreviewRedirect = lazyWithRetry(() => import('@/pages/admin/Admin
 
 function Lazy({ children }) {
   return (
-    <Suspense fallback={<EmptyHiveState title="Loading the hive…" compact />}>
+    <Suspense fallback={<EmptyHiveState title="Loading…" compact />}>
       {children}
     </Suspense>
   );
@@ -75,6 +76,16 @@ function guardedElement(Component) {
   );
 }
 
+function teamElement(Component) {
+  return (
+    <TeamOnly>
+      <Lazy>
+        <Component />
+      </Lazy>
+    </TeamOnly>
+  );
+}
+
 export const router = createBrowserRouter([
   { path: '/', element: lazyElement(LandingPage) },
   { path: '/faq', element: lazyElement(FaqPage) },
@@ -83,6 +94,7 @@ export const router = createBrowserRouter([
   { path: '/privacy', element: lazyElement(PrivacyPage) },
   { path: '/terms', element: lazyElement(TermsPage) },
   { path: '/acceptable-use', element: lazyElement(AcceptableUsePage) },
+  { path: '/demo', element: lazyElement(DemoStart) },
   { path: '/login', element: <LoginRedirect /> },
   { path: '/review/:token', element: lazyElement(ReviewLinkPage) },
   { path: '/s/:slug', element: lazyElement(ShortLinkRedirectPage) },
@@ -98,20 +110,23 @@ export const router = createBrowserRouter([
             element: <AppShell />,
             children: [
               { index: true, element: <AppIndexRedirect /> },
+              { path: 'home', element: lazyElement(HomePage) },
               { path: 'queue', element: lazyElement(QueuePage) },
               { path: 'calendar', element: guardedElement(CalendarPage) },
               { path: 'interactions', element: guardedElement(InteractionsPage) },
               { path: 'posts/new', element: lazyElement(PostComposerPage) },
               { path: 'posts/import', element: guardedElement(PostImportPage) },
               { path: 'posts/:id/*', element: lazyElement(PostPageSwitch) },
-              { path: 'clients', element: guardedElement(ClientsPage) },
-              { path: 'clients/:clientId/members', element: guardedElement(ClientMembersPage) },
-              { path: 'client/:clientId/review', element: lazyElement(ClientReviewPage) },
-              { path: 'team', element: guardedElement(TeamPage) },
+              { path: 'clients', element: teamElement(ClientsPage) },
+              { path: 'clients/:clientId', element: teamElement(ClientPage) },
+              { path: 'people', element: teamElement(PeoplePage) },
+              { path: 'clients/:clientId/members', element: <ToClientPage people /> },
+              { path: 'client/:clientId/review', element: <Navigate to="/app/home" replace /> },
+              { path: 'team', element: <Navigate to="/app/people?show=team" replace /> },
               { path: 'settings/account', element: lazyElement(AccountSettingsPage) },
               { path: 'settings/meta', element: guardedElement(MetaConnectionPage) },
-              { path: 'settings/accounts', element: guardedElement(ConnectedAccountsPage) },
-              { path: 'settings/canva', element: guardedElement(CanvaSettingsPage) },
+              { path: 'settings/accounts', element: <ToClientPage /> },
+              { path: 'settings/canva', element: <ToClientPage /> },
               { path: 'help', element: guardedElement(HelpPage) },
               {
                 path: 'admin',
@@ -139,7 +154,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <Navigate to="/app/queue" replace /> },
+      { path: '*', element: <Navigate to="/app" replace /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

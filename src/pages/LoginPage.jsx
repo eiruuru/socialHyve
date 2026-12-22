@@ -5,7 +5,6 @@ import { acceptInvite, previewInvite } from '@/lib/organization';
 import { formatClientRole, formatRoleLabel, isClientRole } from '@/lib/clientRoles';
 import { savePendingInvite, clearPendingInvite } from '@/lib/membershipContext';
 import { useAuth } from '@/lib/AuthContext';
-import { getDefaultAppPath, resolveTierAppPath, useDeviceTier } from '@/lib/deviceTier';
 import { INVITE_ONLY } from '@/lib/siteConfig';
 import { DocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
@@ -17,7 +16,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 export default function LoginPage() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoadingAuth } = useAuth();
-  const tier = useDeviceTier();
   const [searchParams] = useSearchParams();
   const orgToken = searchParams.get('invite');
   const clientToken = searchParams.get('clientInvite');
@@ -43,8 +41,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isLoadingAuth || !isAuthenticated || inviteToken) return;
-    navigate(getDefaultAppPath(tier), { replace: true });
-  }, [isAuthenticated, isLoadingAuth, inviteToken, navigate, tier]);
+    navigate('/app', { replace: true });
+  }, [isAuthenticated, isLoadingAuth, inviteToken, navigate]);
 
   useEffect(() => {
     if (!inviteToken || !inviteType) return;
@@ -70,7 +68,7 @@ export default function LoginPage() {
       .then((result) => {
         if (cancelled) return;
         clearPendingInvite();
-        navigate(resolveTierAppPath(result.redirectTo || getDefaultAppPath(tier), tier), { replace: true });
+        navigate(result.redirectTo || '/app', { replace: true });
       })
       .catch((err) => {
         if (cancelled) return;
@@ -104,7 +102,7 @@ export default function LoginPage() {
         if (session) {
           const result = await acceptInvite(inviteToken, inviteType);
           clearPendingInvite();
-          navigate(resolveTierAppPath(result.redirectTo || getDefaultAppPath(tier), tier));
+          navigate(result.redirectTo || '/app');
           return;
         }
         savePendingInvite(inviteType, inviteToken);
@@ -112,7 +110,7 @@ export default function LoginPage() {
         return;
       }
 
-      navigate(getDefaultAppPath(tier));
+      navigate('/app');
     } catch (err) {
       setError(err.message);
     } finally {

@@ -1,228 +1,47 @@
 import {
-  Calendar,
-  ClipboardCheck,
-  FileText,
-  Link2,
-  Palette,
-  Eye,
+  CalendarDays,
+  CircleHelp,
+  Columns3,
+  House,
+  Building2,
   Settings,
-  Upload,
-  HelpCircle,
-  MessageCircle,
   Shield,
+  Users,
 } from 'lucide-react';
-import { hasCreativesQaAccess, hasGuestAccess, isCreativesQaRole } from '@/lib/clientRoles';
-import { DEVICE_TIERS, isRouteAllowed, tierAtLeast } from '@/lib/deviceTier';
+import { hasCreativesQaAccess } from '@/lib/clientRoles';
 
-export const settingsNavItem = {
-  to: '/app/settings/account',
-  label: 'Settings',
-  icon: Settings,
-  minTier: DEVICE_TIERS.MOBILE,
-  show: () => true,
-};
+const home = { to: '/app/home', label: 'Home', icon: House };
+const calendar = { to: '/app/calendar', label: 'Calendar', icon: CalendarDays };
+const board = { to: '/app/queue', label: 'Board', icon: Columns3 };
+const clients = { to: '/app/clients', label: 'Clients', icon: Building2 };
+const people = { to: '/app/people', label: 'People', icon: Users };
+const help = { to: '/app/help', label: 'Help', icon: CircleHelp };
+const settings = { to: '/app/settings/account', label: 'Settings', icon: Settings };
+const admin = { to: '/app/admin', label: 'Admin', icon: Shield };
 
-export const helpNavItem = {
-  to: '/app/help',
-  label: 'Help',
-  icon: HelpCircle,
-  minTier: DEVICE_TIERS.TABLET,
-  show: () => true,
-};
-
-/** Shown in the top bar (tablet/desktop) instead of the sidebar */
-export const HEADER_UTILITY_NAV_PATHS = new Set([
-  settingsNavItem.to,
-  helpNavItem.to,
-]);
-
-const orgNavGroups = [
-  {
-    label: null,
-    items: [
-      {
-        to: '/app/posts/new',
-        label: 'New Post',
-        icon: FileText,
-        highlight: true,
-        minTier: DEVICE_TIERS.MOBILE,
-        show: (m, c) => m.isOrgTeam && !m.isClientOnly && c.clients.length > 0,
-      },
-    ],
-  },
-  {
-    label: 'Content',
-    items: [
-      {
-        to: '/app/queue',
-        label: 'Queue',
-        icon: ClipboardCheck,
-        minTier: DEVICE_TIERS.MOBILE,
-        show: (m) => m.isOrgTeam && !m.isClientOnly,
-      },
-      {
-        to: '/app/calendar',
-        label: 'Calendar',
-        icon: Calendar,
-        minTier: DEVICE_TIERS.TABLET,
-        show: (m) => m.isOrgTeam && !m.isClientOnly,
-      },
-      {
-        to: '/app/posts/import',
-        label: 'Import CSV',
-        icon: Upload,
-        minTier: DEVICE_TIERS.TABLET,
-        show: (m, c) => m.isOrgTeam && !m.isClientOnly && c.clients.length > 0,
-      },
-    ],
-  },
-  {
-    label: 'Engagement',
-    items: [
-      {
-        to: '/app/interactions',
-        label: 'Interactions',
-        icon: MessageCircle,
-        minTier: DEVICE_TIERS.TABLET,
-        show: (m) => m.isOrgTeam && !m.isClientOnly,
-      },
-    ],
-  },
-  {
-    label: 'Integrations',
-    items: [
-      {
-        to: '/app/settings/accounts',
-        label: 'Social Links',
-        icon: Link2,
-        minTier: DEVICE_TIERS.TABLET,
-        show: (m, c) => m.isOrgTeam && !m.isClientOnly && c.clients.length > 0,
-      },
-      {
-        to: '/app/settings/canva',
-        label: 'Canva',
-        icon: Palette,
-        minTier: DEVICE_TIERS.TABLET,
-        show: (m, c) => m.isOrgTeam && !m.isClientOnly && c.clients.length > 0,
-      },
-    ],
-  },
-  {
-    label: 'Support',
-    items: [
-      settingsNavItem,
-      helpNavItem,
-      {
-        to: '/app/admin',
-        label: 'Admin',
-        icon: Shield,
-        minTier: DEVICE_TIERS.TABLET,
-        show: (m) => m.isPlatformAdmin,
-      },
-    ],
-  },
-];
-
-export function buildNavGroups(membership, clientCtx, tier = DEVICE_TIERS.DESKTOP) {
-  let groups;
-
+/** Everything the icon rail shows, split into the main group and the group at the bottom. */
+export function buildRailNav(membership) {
   if (membership.isClientOnly) {
-    const qaAccess = hasCreativesQaAccess(membership);
-    const guestAccess = hasGuestAccess(membership);
-    groups = [];
-
-    if (qaAccess) {
-      const reviewItems = (membership.clientMemberships ?? [])
-        .filter((cm) => isCreativesQaRole(cm.role))
-        .map((cm) => ({
-          to: `/app/client/${cm.clientId}/review`,
-          label: cm.name || 'Client',
-          icon: Eye,
-          minTier: DEVICE_TIERS.MOBILE,
-          show: () => true,
-        }));
-      groups.push({ label: 'Creative QA', items: reviewItems });
-    }
-
-    const contentItems = [];
-    if (qaAccess) {
-      contentItems.push({
-        to: '/app/queue',
-        label: 'Queue',
-        icon: ClipboardCheck,
-        minTier: DEVICE_TIERS.MOBILE,
-        show: () => true,
-      });
-      contentItems.push({
-        to: '/app/posts/new',
-        label: 'New Post',
-        icon: FileText,
-        minTier: DEVICE_TIERS.MOBILE,
-        show: () => false,
-      });
-    }
-    if (qaAccess || guestAccess) {
-      contentItems.push({
-        to: '/app/calendar',
-        label: 'Calendar',
-        icon: Calendar,
-        minTier: DEVICE_TIERS.TABLET,
-        show: () => true,
-      });
-    }
-    if (contentItems.length) {
-      groups.push({ label: 'Content', items: contentItems });
-    }
-
-    groups.push({
-      label: 'Support',
-      items: [
-        settingsNavItem,
-        helpNavItem,
-      ],
-    });
-  } else {
-    groups = orgNavGroups.map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.show(membership, clientCtx)),
-    }));
+    const main = [home, calendar];
+    if (hasCreativesQaAccess(membership)) main.push(board);
+    return { main, bottom: [help, settings] };
   }
 
-  return groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => {
-        const minTier = item.minTier ?? DEVICE_TIERS.MOBILE;
-        if (tier !== DEVICE_TIERS.MOBILE && HEADER_UTILITY_NAV_PATHS.has(item.to)) {
-          return false;
-        }
-        return tierAtLeast(tier, minTier) && isRouteAllowed(item.to, tier);
-      }),
-    }))
-    .filter((group) => group.items.length > 0);
+  const main = [];
+  if (membership.isOrgTeam) {
+    main.push(home, calendar, board, clients, people);
+  }
+  return { main, bottom: [...(membership.isPlatformAdmin ? [admin] : []), help, settings] };
 }
 
-/** Flat list for mobile bottom nav */
-export function getBottomNavItems(membership, clientCtx, tier) {
-  const groups = buildNavGroups(membership, clientCtx, tier);
-  const items = [];
-
-  for (const group of groups) {
-    for (const item of group.items) {
-      if (item.to === '/app/help') continue;
-      items.push(item);
-    }
+/** Up to four tabs on phones; the New post button sits in the middle. */
+export function buildPhoneNav(membership) {
+  if (membership.isClientOnly) {
+    return [home, calendar, hasCreativesQaAccess(membership) ? board : null, settings].filter(Boolean);
   }
+  return membership.isOrgTeam ? [home, calendar, board, clients] : [settings];
+}
 
-  const priority = ['/app/queue', '/app/posts/new', '/app/settings/account'];
-  const review = items.filter((i) => i.to.includes('/client/') && i.to.includes('/review'));
-  const core = priority
-    .map((to) => items.find((i) => i.to === to))
-    .filter(Boolean);
-
-  if (review.length === 1) {
-    return [...core.slice(0, 2), review[0], core[2]].filter(Boolean).slice(0, 4);
-  }
-
-  return core.slice(0, 4);
+export function canCreatePosts(membership, clientCtx) {
+  return membership.isOrgTeam && !membership.isClientOnly && clientCtx.clients.length > 0;
 }

@@ -29,6 +29,7 @@ export function ClientProvider({ children }) {
   const [organization, setOrganization] = useState(null);
   const [clients, setClients] = useState([]);
   const [activeClient, setActiveClientState] = useState(null);
+  const [clientChosenAt, setClientChosenAt] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -51,14 +52,27 @@ export function ClientProvider({ children }) {
     refresh().catch(console.error).finally(() => setLoading(false));
   }, [refresh]);
 
-  const setActiveClient = (client) => {
+  const showClient = useCallback((client) => {
     setActiveClientState(client);
     if (client) {
       localStorage.setItem(STORAGE_KEY, client.id);
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
+  }, []);
+
+  /** The person picked this client themselves. */
+  const setActiveClient = (client) => {
+    showClient(client);
+    setClientChosenAt(Date.now());
   };
+
+  /** Follow a post that belongs to another client, without treating it as a switch. */
+  const followClient = useCallback((clientId) => {
+    if (!clientId || clientId === localStorage.getItem(STORAGE_KEY)) return;
+    const match = clients.find((client) => client.id === clientId);
+    if (match) showClient(match);
+  }, [clients, showClient]);
 
   return (
     <ClientContext.Provider
@@ -67,6 +81,8 @@ export function ClientProvider({ children }) {
         clients,
         activeClient,
         setActiveClient,
+        followClient,
+        clientChosenAt,
         refreshClients: refresh,
         loading,
       }}

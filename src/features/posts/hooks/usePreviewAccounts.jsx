@@ -1,5 +1,7 @@
+import { useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listSocialAccounts } from '@/lib/posts';
+import { PreviewIdentity } from '@/features/posts/previews/PreviewIdentity';
 import { getActiveClientId } from '@/lib/clientContext';
 import { findAccountById, pickPrimaryAccount, toPreviewAccount } from '@/lib/socialAccounts';
 
@@ -8,12 +10,17 @@ export function usePreviewAccounts({
   instagramAccountId = null,
   clientId: clientIdProp = null,
 } = {}) {
+  const identity = useContext(PreviewIdentity);
   const clientId = clientIdProp || getActiveClientId();
   const { data: accounts = [] } = useQuery({
     queryKey: ['social-accounts', clientId],
     queryFn: () => listSocialAccounts({ clientId }),
-    enabled: !!clientId,
+    enabled: !!clientId && !identity,
   });
+
+  if (identity) {
+    return { facebook: { name: identity }, instagram: { name: identity, username: identity.toLowerCase().replace(/[^a-z0-9]+/g, '') } };
+  }
 
   const facebook = findAccountById(accounts, facebookAccountId, 'facebook')
     || pickPrimaryAccount(accounts, 'facebook');
@@ -33,8 +40,8 @@ function Avatar({ name, url, className = 'h-8 w-8', platform = 'instagram' }) {
   }
   const placeholderClass =
     platform === 'facebook'
-      ? 'bg-blue-600'
-      : 'bg-gradient-to-br from-purple-500 to-pink-500';
+      ? 'bg-honey text-ink'
+      : 'bg-coral';
   return (
     <div className={`${className} flex items-center justify-center rounded-full ${placeholderClass} text-xs font-bold text-white`}>
       {initials}

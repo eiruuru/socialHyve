@@ -183,7 +183,7 @@ function ShowcaseSection({ label, title, desc, asset, Demo, altBg = false, prior
         {splitLayout ? (
           <div className="grid min-w-0 items-center gap-6 sm:gap-8 lg:grid-cols-2 lg:gap-12">
             <div className="min-w-0">
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">{label}</p>
+              <p className="font-mono text-xs font-semibold text-honey-dark">{label}</p>
               <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
               <p className="mt-2 text-neutral-600">{desc}</p>
             </div>
@@ -191,7 +191,7 @@ function ShowcaseSection({ label, title, desc, asset, Demo, altBg = false, prior
           </div>
         ) : (
           <>
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">{label}</p>
+            <p className="font-mono text-xs font-semibold text-honey-dark">{label}</p>
             <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
             <p className="mt-2 max-w-2xl text-neutral-600">{desc}</p>
             <div className="mt-6 min-w-0 sm:mt-8">{frame}</div>
@@ -255,7 +255,6 @@ export default function LandingPage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Workflow</p>
         <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Draft → Review → Publish</h2>
         <div className="mt-8 grid gap-5 sm:mt-10 sm:gap-6 md:grid-cols-3">
           {[
@@ -282,7 +281,6 @@ export default function LandingPage() {
 
       <section className="border-t border-neutral-200 bg-paper-alt px-4 py-12 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-6xl">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Features</p>
           <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Built for agencies and in-house teams</h2>
           <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-5">
             {FEATURES.map(({ icon: Icon, title, desc }) => (
@@ -309,7 +307,6 @@ export default function LandingPage() {
         <div className="rounded-hyve-lg border border-neutral-200 bg-white p-6 shadow-hyve-sm sm:p-8 md:p-10">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">FAQ</p>
               <h2 className="mt-2 font-display text-xl font-bold sm:text-2xl">Questions? We wrote it down.</h2>
               <p className="mt-2 max-w-md text-sm text-neutral-600">
                 Step-by-step help for workspace setup, Meta pool, Fine-Tune, approvals, calendar, Interactions, and more.

@@ -4,7 +4,7 @@ export const IG_CAPTION_LIMIT = 2200;
 export const FB_CAPTION_LIMIT = 63206;
 
 export const PLACEMENTS = {
-  facebook: ['feed', 'reels', 'stories', 'carousel'],
+  facebook: ['feed', 'reels', 'stories'],
   instagram: ['feed', 'reels', 'stories'],
 };
 
@@ -12,21 +12,16 @@ export const PLACEMENT_LABELS = {
   feed: 'Feed',
   reels: 'Reels',
   stories: 'Stories',
-  carousel: 'Carousel',
 };
-
-export const PUBLISH_MODES = ['automatic', 'manual'];
 
 const DEFAULT_PLATFORM = {
   caption: '',
   scheduled_at: '',
   placement: 'feed',
-  publish_mode: 'automatic',
 };
 
 export const DEFAULT_FACEBOOK_OVERRIDE = {
   ...DEFAULT_PLATFORM,
-  carousel_link: '',
   shorten_urls: false,
 };
 
@@ -63,11 +58,6 @@ export function getPlatformPlacement(overrides, platform) {
   const placement = overrides?.[platform]?.placement || 'feed';
   if (PLACEMENTS[platform]?.includes(placement)) return placement;
   return 'feed';
-}
-
-export function getPublishMode(overrides, platform) {
-  const mode = overrides?.[platform]?.publish_mode || 'automatic';
-  return mode === 'manual' ? 'manual' : 'automatic';
 }
 
 export function getEffectiveCaption(postCaption, overrides, platform) {
@@ -147,8 +137,8 @@ export function validateFineTune({
 
     const data = overrides[platform];
     const placement = getPlatformPlacement(overrides, platform);
-    const publishMode = getPublishMode(overrides, platform);
     const effectiveCaption = getEffectiveCaption(caption, overrides, platform);
+    const name = platform === 'instagram' ? 'Instagram' : 'Facebook';
     const platformErrors = [];
     const platformWarnings = [];
 
@@ -163,12 +153,17 @@ export function validateFineTune({
       platformErrors.push(`${platform === 'instagram' ? 'Instagram' : 'Facebook'} Reels requires a video.`);
     }
 
-    if (placement === 'stories' && mediaCount > 1 && publishMode === 'automatic') {
-      platformWarnings.push('Multiple media in Stories requires manual publish.');
+    if (placement !== 'feed' && mediaCount > 1) {
+      platformErrors.push(`${name} ${placement === 'reels' ? 'Reels take' : 'Stories take'} one file. Make a separate post for each one.`);
     }
-
-    if (platform === 'facebook' && placement === 'carousel' && mediaCount > 1 && !data.carousel_link?.trim()) {
-      platformErrors.push('Facebook carousel requires a destination link URL.');
+    if (placement === 'stories' && mediaCount === 0) {
+      platformErrors.push(`${name} Stories need a photo or video.`);
+    }
+    if (platform === 'facebook' && placement === 'feed' && hasVideo && mediaCount > 1) {
+      platformErrors.push('Facebook posts can have several photos or one video, not a mix.');
+    }
+    if (placement === 'stories' && effectiveCaption.trim()) {
+      platformWarnings.push(`${name} Stories do not show the caption.`);
     }
 
     if (requireInstagramMedia && platform === 'instagram' && mediaCount === 0) {
@@ -184,10 +179,6 @@ export function validateFineTune({
           platformWarnings.push(`Collaborator "${username}" looks invalid.`);
         }
       }
-    }
-
-    if (publishMode === 'automatic' && (placement === 'reels' || placement === 'stories')) {
-      platformWarnings.push(`${PLACEMENT_LABELS[placement]} automatic publishing is not supported yet — use Manual or Feed.`);
     }
 
     if (effectiveCaption.length > 0 && !effectiveCaption.includes('#')) {

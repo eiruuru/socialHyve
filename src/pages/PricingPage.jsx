@@ -42,7 +42,7 @@ function PlanCard({ plan, cta }) {
       )}
     >
       {plan.highlighted ? (
-        <span className="mb-3 w-fit rounded-full bg-honey px-2.5 py-0.5 text-xs font-semibold text-white">
+        <span className="mb-3 w-fit rounded-full bg-honey px-2.5 py-0.5 text-xs font-semibold text-ink">
           Most popular
         </span>
       ) : null}
@@ -114,7 +114,6 @@ export default function PricingPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Pricing</p>
           <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">
             Simple plans for every hive
           </h1>

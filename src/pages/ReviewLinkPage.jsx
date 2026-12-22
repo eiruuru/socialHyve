@@ -1,132 +1,131 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDocumentMeta } from '@/components/DocumentMeta';
-import { PAGE_DESCRIPTIONS, truncateForTitle } from '@/lib/pageMeta';
-import { invokeFunction } from '@/lib/supabaseFunctions';
-import { PlatformPreviewTabs } from '@/features/posts/previews/PlatformPreviewTabs';
-import { normalizeMediaList } from '@/features/posts/previews/mediaUtils';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { HexOutlines } from '@/components/brand/HexOutlines';
 import { Logo } from '@/components/brand/Logo';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { getPostStage } from '@/features/posts/postStage';
+import { PreviewIdentity } from '@/features/posts/previews/PreviewIdentity';
+import { ReviewPost } from '@/features/review/ReviewPost';
+import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
+import { invokeFunction } from '@/lib/supabaseFunctions';
 import { showToast } from '@/lib/toast';
 
-async function fetchReviewPost(token) {
-  return invokeFunction('reviewByToken', { token });
+const NAME_KEY = 'socialhyve_review_name';
+
+function readName() {
+  try {
+    return localStorage.getItem(NAME_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
+function headline(posts, waiting) {
+  if (!posts.length) return 'Nothing to look at right now';
+  if (!waiting.length) return 'All done, thank you';
+  return waiting.length === 1 ? 'One post for you to look at' : `${waiting.length} posts for you to look at`;
+}
+
+/** What a client sees from a review link: no login, one name, an answer per post. */
 export default function ReviewLinkPage() {
   const { token } = useParams();
-  const [comment, setComment] = useState('');
-  const [done, setDone] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const queryClient = useQueryClient();
+  const queryKey = ['review-token', token];
+  const nameRef = useRef(null);
+  const [name, setName] = useState(readName);
+  const [nameMissing, setNameMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['review-token', token],
-    queryFn: () => fetchReviewPost(token),
-    enabled: !!token && !done,
+    queryKey,
+    queryFn: () => invokeFunction('reviewByToken', { token }),
+    enabled: !!token,
     retry: false,
+    staleTime: Infinity,
   });
-
-  const post = data?.post;
-  const mediaItems = normalizeMediaList(post?.post_media || []);
-
   useDocumentMeta({
-    title: post?.internal_name ? truncateForTitle(post.internal_name) : 'Review post',
+    title: data?.client ? `Posts for ${data.client}` : 'Review posts',
     description: PAGE_DESCRIPTIONS.reviewLink,
     noIndex: true,
   });
 
-  const handleSubmit = async (approvalAction) => {
-    if (approvalAction === 'require_edits' && !comment.trim()) {
-      showToast({
-        title: 'Comment required',
-        description: 'Please explain what needs to change.',
-        variant: 'error',
-      });
-      return;
+  const posts = data?.posts || [];
+  const waiting = posts.filter((post) => post.can_answer && getPostStage(post) !== 'changes');
+
+  const answer = async (postIds, decision, comment = '') => {
+    if (!name.trim()) {
+      setNameMissing(true);
+      nameRef.current?.focus();
+      return false;
     }
-    setSubmitting(true);
+    setBusy(true);
     try {
-      await invokeFunction('reviewByToken', {
-        token,
-        action: 'submit',
-        approvalAction,
-        comment: comment.trim() || undefined,
+      const next = await invokeFunction('reviewByToken', { token, action: 'answer', name: name.trim(), postIds, decision, comment: comment.trim() });
+      queryClient.setQueryData(queryKey, next);
+      try { localStorage.setItem(NAME_KEY, name.trim()); } catch { /* private window */ }
+      showToast({
+        title: decision === 'changes' ? 'Sent to the team' : postIds.length === 1 ? 'Approved' : `${postIds.length} posts approved`,
+        variant: 'success',
       });
-      setDone(true);
+      return true;
     } catch (err) {
-      showToast({ title: 'Review failed', description: err.message, variant: 'error' });
+      showToast({ title: 'That did not go through', description: err.message, variant: 'error' });
+      return false;
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-paper">
-      <header className="border-b bg-white px-4 py-4 pt-safe sm:px-6">
-        <Logo />
-      </header>
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:p-8">
-        {isLoading && <p className="text-muted-foreground">Loading review…</p>}
-        {error && (
-          <Card>
-            <CardContent className="py-8 text-center text-destructive">
-              This review link is invalid or has expired.
-            </CardContent>
-          </Card>
-        )}
-        {done && (
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="font-display text-xl font-semibold">Thank you!</p>
-              <p className="mt-2 text-muted-foreground">Your feedback has been submitted.</p>
-            </CardContent>
-          </Card>
-        )}
-        {post && !done && (
-          <div className="space-y-6">
-            <div>
-              <h1 className="font-display text-2xl font-bold">Review this post</h1>
-              <p className="text-muted-foreground">Approve or request changes — no account required</p>
-            </div>
-            <PlatformPreviewTabs
-              caption={post.caption}
-              media={mediaItems}
-              scheduledAt={post.scheduled_at}
-              publishFacebook={post.publish_facebook}
-              publishInstagram={post.publish_instagram}
-              clientId={post.client_id}
-              currentPostId={post.id}
-            />
-            <Card>
-              <CardHeader>
-                <CardTitle>Your decision</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Textarea
-                  placeholder="Optional comment (required when requesting edits)…"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  rows={3}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => handleSubmit('approve')} disabled={submitting}>
-                    Approve
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => handleSubmit('require_edits')}
-                    disabled={submitting}
-                  >
-                    Require edits
-                  </Button>
+    <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+      <header className="relative overflow-hidden bg-ink px-5 pb-7 pt-safe text-white lg:sticky lg:top-0 lg:h-dvh lg:px-9 lg:pb-10">
+        <HexOutlines className="absolute -bottom-10 -right-12 hidden h-64 w-64 lg:block" />
+        <div className="relative pt-5 lg:pt-10">
+          <Logo variant="dark" />
+          <h1 className="mt-7 text-balance font-display text-3xl font-semibold leading-tight lg:mt-16 lg:text-[2.5rem]">
+            {isLoading ? 'Getting your posts…' : error ? 'This link does not work any more' : headline(posts, waiting)}
+          </h1>
+          {error ? (
+            <p className="mt-3 max-w-prose text-white/75">{error.message} Ask the person who sent it for a new one.</p>
+          ) : data ? (
+            <>
+              <p className="mt-3 max-w-prose whitespace-pre-wrap text-white/75">
+                {data.note || (waiting.length ? `These are for ${data.client || 'you'}. Approve each one, or say what should change.` : 'The team has your answers. You can close this page.')}
+              </p>
+              {posts.some((post) => post.can_answer) ? (
+                <div className="mt-6 max-w-sm">
+                  <label htmlFor="reviewer-name" className="mb-1.5 block text-sm font-semibold">Your name</label>
+                  <Input
+                    id="reviewer-name"
+                    ref={nameRef}
+                    autoComplete="name"
+                    maxLength={80}
+                    value={name}
+                    aria-invalid={nameMissing}
+                    aria-describedby={nameMissing ? 'name-missing' : undefined}
+                    onChange={(event) => { setName(event.target.value); setNameMissing(false); }}
+                    className="h-12 text-base text-ink md:h-12"
+                  />
+                  {nameMissing ? <p id="name-missing" role="alert" className="mt-1.5 text-sm font-semibold text-honey">Add your name first, so the team knows who answered.</p> : null}
+                  {waiting.length > 1 ? (
+                    <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => answer(waiting.map((post) => post.id), 'approve')}>
+                      Approve all {waiting.length}
+                    </Button>
+                  ) : null}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      </header>
+
+      <main className="mx-auto w-full min-w-0 max-w-4xl space-y-8 px-4 py-6 lg:px-10 lg:py-10">
+        <PreviewIdentity.Provider value={data?.client || 'Your page'}>
+          {posts.map((post, index) => <ReviewPost key={post.id} post={post} number={index + 1} busy={busy} onAnswer={answer} />)}
+        </PreviewIdentity.Provider>
       </main>
     </div>
   );

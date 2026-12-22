@@ -1,16 +1,12 @@
 import { compareAsc, endOfMonth, format, isValid, parse, startOfMonth } from 'date-fns';
-import { filterQueuePosts } from '@/features/queue/postStatus';
+import { getPostStage } from '@/features/posts/postStage';
 import { prepareForRouteChange } from '@/lib/clearModalLocks';
 
-import { DEVICE_TIERS } from '@/lib/deviceTier';
-
-/** Day bucket for calendar cells and post navigation. */
+/** Day bucket for calendar cells and post navigation. Posts with no time have no day. */
 export function getPostCalendarDate(post) {
   if (!post) return null;
-  if (post.status === 'published') {
-    return post.scheduled_at || post.published_at || post.created_at || null;
-  }
-  return post.scheduled_at || post.created_at || null;
+  if (post.status === 'published') return post.published_at || post.scheduled_at || post.created_at || null;
+  return post.scheduled_at || null;
 }
 
 export function parseCalendarMonthParam(month) {
@@ -19,8 +15,8 @@ export function parseCalendarMonthParam(month) {
   return isValid(parsed) ? parsed : null;
 }
 
-export function buildScheduleReturnPath({ scheduledAtUtc, nav, tab, month, tier } = {}) {
-  if (nav === 'queue' || tier === DEVICE_TIERS.MOBILE) {
+export function buildScheduleReturnPath({ scheduledAtUtc, nav, tab, month } = {}) {
+  if (nav === 'queue') {
     return `/app/queue${buildPostNavSearch({ nav: 'queue', tab })}`;
   }
   const scheduledMonth = scheduledAtUtc
@@ -78,7 +74,7 @@ export function sortPostsForNavigation(posts) {
 
 export function filterPostsForNavigation(posts, { nav, tab, month } = {}) {
   if (nav === 'queue' && tab) {
-    return filterQueuePosts(posts, tab);
+    return posts.filter((post) => getPostStage(post) === tab);
   }
   if (nav === 'calendar' && month) {
     const [y, m] = month.split('-').map(Number);

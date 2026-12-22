@@ -1,3 +1,4 @@
+import { AppPage, PageBand } from '@/components/shell/AppPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -281,7 +282,7 @@ export function PostImportView() {
         {!isManager && (
           <div className="flex justify-center">
             <Button asChild>
-              <Link to="/app/settings/account?tab=clients">Go to Clients</Link>
+              <Link to="/app/clients">Go to Clients</Link>
             </Button>
           </div>
         )}
@@ -295,14 +296,8 @@ export function PostImportView() {
     : 0;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-honey-dark">Bulk import</p>
-        <h2 className="font-display text-2xl font-bold">Import posts from CSV</h2>
-        <p className="text-muted-foreground">
-          Download the template, fill in your posts, then upload to create drafts.
-        </p>
-      </div>
+    <AppPage>
+      <PageBand title="Import posts" subtitle="Download the template, fill in your posts, then upload it. Every row becomes a draft." />
 
       {activeClient && (
         <div className="rounded-hyve-md border border-honey/30 bg-honey-light/40 px-4 py-3">
@@ -422,7 +417,7 @@ export function PostImportView() {
           <CardContent className="space-y-4">
             <div className="overflow-x-auto rounded-hyve-sm border">
               <table className="min-w-full text-sm">
-                <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-neutral-50 text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2">Row</th>
                     <th className="px-3 py-2">Internal name</th>
@@ -537,6 +532,6 @@ export function PostImportView() {
         history={importHistory}
         onClear={importHistory.length && !liveSession ? handleClearLog : undefined}
       />
-    </div>
+    </AppPage>
   );
 }

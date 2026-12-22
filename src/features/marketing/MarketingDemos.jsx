@@ -48,7 +48,7 @@ export function QueueDemo() {
             key={tab}
             className={cn(
               'rounded-full px-3 py-1 text-xs font-semibold',
-              i === 0 ? 'bg-honey text-white' : 'bg-neutral-100 text-neutral-600',
+              i === 0 ? 'bg-honey text-ink' : 'bg-neutral-100 text-neutral-600',
             )}
           >
             {tab}
@@ -85,7 +85,7 @@ export function ComposerDemo() {
               key={action}
               className={cn(
                 'rounded-md border px-2 py-1 font-medium',
-                i === 1 ? 'border-honey bg-honey text-white' : 'border-neutral-200 text-neutral-600',
+                i === 1 ? 'border-honey bg-honey text-ink' : 'border-neutral-200 text-neutral-600',
               )}
             >
               {action}

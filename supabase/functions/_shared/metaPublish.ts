@@ -27,6 +27,8 @@ export class GraphError extends Error {
 export type Graph = {
   get: (path: string, params?: Record<string, string>) => Promise<GraphData>;
   post: (path: string, params?: Record<string, string>) => Promise<GraphData>;
+  /** Hands Facebook a public file URL to fetch for a video upload. */
+  sendFile: (uploadUrl: string, fileUrl: string) => Promise<GraphData>;
 };
 
 export function createGraph(
@@ -59,6 +61,16 @@ export function createGraph(
         body: new URLSearchParams({ ...params, access_token: token }),
       }),
     ),
+    sendFile: async (uploadUrl, fileUrl) => {
+      // The token goes in a header here, so only ever to Meta's upload host.
+      if (new URL(uploadUrl).hostname !== 'rupload.facebook.com') {
+        throw new GraphError('Facebook gave an unexpected upload address.');
+      }
+      return read(await fetchImpl(uploadUrl, {
+        method: 'POST',
+        headers: { Authorization: `OAuth ${token}`, file_url: fileUrl },
+      }));
+    },
   };
 }
 
@@ -74,6 +86,19 @@ function requireUrl(item: MediaItem): string {
 function requireId(value: unknown, what: string): string {
   if (!value) throw new Error(`${what} did not return an id, so nothing was confirmed as published.`);
   return String(value);
+}
+
+export type Placement = 'feed' | 'reels' | 'stories';
+
+/** A story or reel is always exactly one file. */
+function singleItem(media: MediaItem[], label: string): MediaItem {
+  if (media.length !== 1) throw new Error(`${label} takes one file. Make a separate post for each one.`);
+  return media[0];
+}
+
+function requireVideo(item: MediaItem, label: string): MediaItem {
+  if (!isVideo(item)) throw new Error(`${label} needs a video.`);
+  return item;
 }
 
 export async function publishFacebookPost(
@@ -118,24 +143,118 @@ export async function publishFacebookPost(
   return requireId(data.id, 'Facebook');
 }
 
-/** Uploads Instagram has accepted but may still be processing. */
-export type InstagramUpload = {
+/** Files Meta has accepted but may still be processing. */
+export type PendingUpload = {
   key: string;
   createdAt: number;
+  /** Instagram */
   childIds?: string[];
   containerId?: string;
+  /** Facebook reels */
+  videoId?: string;
 };
 
-export type InstagramResult =
+export type PublishResult =
   | { status: 'published'; id: string }
-  | { status: 'processing'; upload: InstagramUpload };
+  | { status: 'processing'; upload: PendingUpload };
 
-export const INSTAGRAM_UPLOAD_LIMIT_MS = 30 * 60 * 1000;
+type Waiting = {
+  previous?: PendingUpload | null;
+  /** Stop waiting at this time and report "processing" instead. */
+  deadline: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<unknown>;
+};
+
+export const UPLOAD_LIMIT_MS = 30 * 60 * 1000;
 const POLL_MS = 4000;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function assertNotTooOld(upload: PendingUpload, now: number, platform: string) {
+  if (now - upload.createdAt > UPLOAD_LIMIT_MS) {
+    throw new Error(`${platform} took more than 30 minutes to process this file. Try a smaller or shorter video.`);
+  }
+}
+
+export async function publishFacebookStory(
+  graph: Graph,
+  { pageId, media }: { pageId: string; media: MediaItem[] },
+): Promise<string> {
+  const item = singleItem(media, 'A Facebook story');
+  const url = requireUrl(item);
+
+  if (!isVideo(item)) {
+    const photo = await graph.post(`${pageId}/photos`, { url, published: 'false' });
+    const data = await graph.post(`${pageId}/photo_stories`, { photo_id: requireId(photo.id, 'Facebook') });
+    return requireId(data.post_id || data.id, 'Facebook');
+  }
+
+  const start = await graph.post(`${pageId}/video_stories`, { upload_phase: 'start' });
+  const videoId = requireId(start.video_id, 'Facebook');
+  await graph.sendFile(requireId(start.upload_url, 'Facebook'), url);
+  const data = await graph.post(`${pageId}/video_stories`, { upload_phase: 'finish', video_id: videoId });
+  return requireId(data.post_id || data.id, 'Facebook');
+}
+
+type VideoStatus = {
+  video_status?: string;
+  publishing_phase?: { status?: string; error?: { message?: string } };
+  processing_phase?: { status?: string; error?: { message?: string } };
+  uploading_phase?: { status?: string; error?: { message?: string } };
+};
+
+export async function publishFacebookReel(
+  graph: Graph,
+  {
+    pageId,
+    caption,
+    media,
+    previous = null,
+    deadline,
+    now = Date.now,
+    sleep = pause,
+  }: { pageId: string; caption: string; media: MediaItem[] } & Waiting,
+): Promise<PublishResult> {
+  const item = requireVideo(singleItem(media, 'A Facebook reel'), 'A Facebook reel');
+  const url = requireUrl(item);
+  const key = JSON.stringify([pageId, 'reels', caption, url]);
+
+  let upload = previous?.key === key && previous.videoId ? previous : null;
+  if (!upload) {
+    const start = await graph.post(`${pageId}/video_reels`, { upload_phase: 'start' });
+    const videoId = requireId(start.video_id, 'Facebook');
+    await graph.sendFile(requireId(start.upload_url, 'Facebook'), url);
+    await graph.post(`${pageId}/video_reels`, {
+      upload_phase: 'finish',
+      video_id: videoId,
+      video_state: 'PUBLISHED',
+      description: caption,
+    });
+    upload = { key, createdAt: now(), videoId };
+  }
+
+  // Facebook publishes the reel by itself once it is processed. Only the
+  // status says whether that worked.
+  while (true) {
+    const data = await graph.get(upload.videoId!, { fields: 'status' });
+    const status = (data.status || {}) as VideoStatus;
+    const phases = [status.uploading_phase, status.processing_phase, status.publishing_phase];
+    const failed = phases.find((phase) => phase?.status === 'error');
+    if (failed || status.video_status === 'error') {
+      throw new Error(`Facebook could not process this reel. ${failed?.error?.message || 'Check its length (3 to 90 seconds), shape (9:16) and format (MP4).'}`);
+    }
+    if (status.publishing_phase?.status === 'complete') return { status: 'published', id: upload.videoId! };
+    if (now() + POLL_MS >= deadline) {
+      assertNotTooOld(upload, now(), 'Facebook');
+      return { status: 'processing', upload };
+    }
+    await sleep(POLL_MS);
+  }
+}
 
 export type InstagramOptions = {
   locationId?: string;
-  collaboratorIds?: string[];
+  collaborators?: string[];
   aiGenerated?: boolean;
 };
 
@@ -163,35 +282,30 @@ export async function publishInstagramPost(
     caption,
     media,
     options = {},
+    placement = 'feed',
     previous = null,
     deadline,
     now = Date.now,
-    sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+    sleep = pause,
   }: {
     igUserId: string;
     caption: string;
     media: MediaItem[];
     options?: InstagramOptions;
-    previous?: InstagramUpload | null;
-    /** Stop waiting at this time and report "processing" instead. */
-    deadline: number;
-    now?: () => number;
-    sleep?: (ms: number) => Promise<unknown>;
-  },
-): Promise<InstagramResult> {
+    placement?: Placement;
+  } & Waiting,
+): Promise<PublishResult> {
   if (!media.length) throw new Error('Instagram requires media');
+  if (placement === 'stories') singleItem(media, 'An Instagram story');
+  if (placement === 'reels') requireVideo(singleItem(media, 'An Instagram reel'), 'An Instagram reel');
 
   // An edited post must not reuse an upload made from the old content.
-  const key = JSON.stringify([igUserId, caption, options, media.map((item) => item.public_url)]);
-  let upload: InstagramUpload = previous?.key === key && previous.createdAt
+  const key = JSON.stringify([igUserId, placement, caption, options, media.map((item) => item.public_url)]);
+  let upload: PendingUpload = previous?.key === key && previous.createdAt
     ? { ...previous }
     : { key, createdAt: now() };
 
-  const checkAge = () => {
-    if (now() - upload.createdAt > INSTAGRAM_UPLOAD_LIMIT_MS) {
-      throw new Error('Instagram took more than 30 minutes to process this file. Try a smaller or shorter video.');
-    }
-  };
+  const checkAge = () => assertNotTooOld(upload, now(), 'Instagram');
 
   /** True when every container is ready, false when time ran out first. */
   const waitFor = async (ids: string[]): Promise<boolean> => {
@@ -213,20 +327,24 @@ export async function publishInstagramPost(
 
   const extra: Record<string, string> = {};
   if (options.locationId) extra.location_id = options.locationId;
-  if (options.collaboratorIds?.length) extra.collaborators = options.collaboratorIds.join(',');
+  // Instagram takes usernames here, three at most.
+  if (options.collaborators?.length) extra.collaborators = JSON.stringify(options.collaborators.slice(0, 3));
   if (options.aiGenerated) extra.is_ai_generated = 'true';
 
   if (!upload.containerId) {
     if (media.length === 1) {
       const url = requireUrl(media[0]);
-      const data = await graph.post(`${igUserId}/media`, {
-        caption,
-        // Instagram only takes single videos as reels, shown in the feed too.
-        ...(isVideo(media[0])
-          ? { media_type: 'REELS', video_url: url, share_to_feed: 'true' }
-          : { image_url: url }),
-        ...extra,
-      });
+      const file: Record<string, string> = isVideo(media[0]) ? { video_url: url } : { image_url: url };
+      const data = await graph.post(`${igUserId}/media`, placement === 'stories'
+        // Stories have no caption, location or collaborators.
+        ? { media_type: 'STORIES', ...file }
+        : {
+          caption,
+          ...file,
+          // Instagram only takes single videos as reels, shown in the feed too.
+          ...(isVideo(media[0]) ? { media_type: 'REELS', share_to_feed: 'true' } : {}),
+          ...extra,
+        });
       upload = { ...upload, containerId: requireId(data.id, 'Instagram') };
     } else {
       if (!upload.childIds) {

@@ -123,10 +123,8 @@ export function NotificationBell({ className, variant = 'icon' }) {
           'relative rounded-hyve-sm transition-colors',
           isIcon
             ? cn(
-                'flex h-9 w-9 items-center justify-center',
-                open
-                  ? 'bg-sidebar-accent text-white'
-                  : 'text-neutral-200 hover:bg-sidebar-accent hover:text-white',
+                'flex h-11 w-11 items-center justify-center rounded-full border border-neutral-200 bg-white md:h-10 md:w-10',
+                open ? 'border-ink text-ink' : 'text-neutral-600 hover:border-ink hover:text-ink',
                 !inAppEnabled && 'opacity-70',
               )
             : cn(
@@ -144,7 +142,7 @@ export function NotificationBell({ className, variant = 'icon' }) {
         {inAppEnabled && unreadCount > 0 && (
           <span
             className={cn(
-              'flex items-center justify-center rounded-full bg-honey text-[10px] font-bold text-white',
+              'flex items-center justify-center rounded-full bg-coral text-[11px] font-bold text-white',
               isIcon
                 ? 'absolute -right-0.5 -top-0.5 h-4 min-w-4 px-1'
                 : 'absolute -right-1.5 -top-1.5 h-4 min-w-4 px-1',

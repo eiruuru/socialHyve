@@ -3,13 +3,8 @@ import { DesktopFeatureGate } from '@/components/DesktopFeatureGate';
 import { isRouteAllowed, useDeviceTier } from '@/lib/deviceTier';
 
 const FEATURE_LABELS = {
-  '/app/calendar': 'Calendar',
   '/app/interactions': 'Interactions inbox',
   '/app/posts/import': 'CSV import',
-  '/app/settings/canva': 'Canva integration',
-  '/app/settings/accounts': 'Social Links',
-  '/app/settings/meta': 'Meta connections',
-  '/app/help': 'Help & FAQ',
 };
 
 function featureLabel(pathname) {

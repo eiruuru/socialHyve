@@ -14,7 +14,7 @@ export function PostPageSwitch() {
   const isEdit = isPostEditPath(pathname, id);
 
   return (
-    <Suspense fallback={<EmptyHiveState title="Loading the hive…" compact />}>
+    <Suspense fallback={<EmptyHiveState title="Loading…" compact />}>
       {isEdit ? (
         <EditPostPage key={`edit-${id}`} />
       ) : (

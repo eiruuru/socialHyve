@@ -8,10 +8,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { INVITE_ONLY } from '@/lib/siteConfig';
 import { DocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
-import { Logo } from '@/components/brand/Logo';
+import { DoorPage } from '@/components/shell/DoorPage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -106,7 +105,7 @@ export default function LoginPage() {
           return;
         }
         savePendingInvite(inviteType, inviteToken);
-        setError('Check your email to confirm your account, then sign in again — your invite will complete automatically.');
+        setError('Check your email to confirm your account, then sign in. Your invite is waiting for you.');
         return;
       }
 
@@ -144,116 +143,41 @@ export default function LoginPage() {
       : formatRoleLabel(invitePreview.role))
     : null;
 
+  const accepting = inviteLoading || (isAuthenticated && inviteToken);
+  const linkClass = 'min-h-11 font-semibold text-honey-dark underline underline-offset-4';
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center p-4"
-      style={{
-        background: `
-          radial-gradient(circle at 15% 18%, rgba(246,166,0,.22), transparent 55%),
-          radial-gradient(circle at 85% 0%, rgba(255,199,44,.28), transparent 45%),
-          var(--paper)
-        `,
-      }}
+    <DoorPage
+      title={invitePreview ? `Join ${invitePreview.label}` : 'Good to see you again'}
+      text={invitePreview ? `You are invited as ${inviteRoleLabel}. ${isSignUp ? 'Pick a password and you are in.' : 'Sign in and you are in.'}` : 'Your calendar, your clients and their answers are where you left them.'}
     >
       <DocumentMeta title="Sign in" description={PAGE_DESCRIPTIONS.login} />
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mb-4 flex justify-center">
-            <Logo />
+      {accepting ? (
+        <p role="status" className="text-lg text-neutral-600">{isAuthenticated && !error ? 'Opening your workspace…' : error || 'Looking up your invite…'}</p>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <h2 className="font-display text-3xl font-semibold">{isSignUp ? 'Create your account' : 'Sign in'}</h2>
+          <div>
+            <label htmlFor="login-email" className="mb-1.5 block text-sm font-semibold">Email</label>
+            <Input id="login-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} readOnly={!!invitePreview?.email} className="h-12 text-base md:h-12" />
           </div>
-          <CardTitle className="font-display text-2xl">
-            {invitePreview ? 'Accept invite' : 'Welcome back'}
-          </CardTitle>
-          <CardDescription>
-            {invitePreview
-              ? `Join ${invitePreview.label} as ${inviteRoleLabel}`
-              : 'Schedule posts to Facebook and Instagram'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {inviteLoading || (isAuthenticated && inviteToken) ? (
-            <p className="text-center text-sm text-muted-foreground">
-              {isAuthenticated && inviteToken ? 'Accepting invite…' : 'Loading invite…'}
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {invitePreview && (
-                <div className="rounded-hyve-sm border border-honey/30 bg-honey-light/30 px-3 py-2 text-sm">
-                  You&apos;ve been invited to <strong>{invitePreview.label}</strong> as{' '}
-                  <span>{inviteRoleLabel}</span>.
-                </div>
-              )}
-              <Input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                readOnly={!!invitePreview?.email}
-                required
-              />
-              <Input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {error && <p className="text-sm text-destructive">{error}</p>}
-              {resetSent && (
-                <p className="text-sm text-status-published">Password reset link sent — check your email.</p>
-              )}
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading
-                  ? 'Loading...'
-                  : invitePreview
-                    ? (isSignUp ? 'Create account & accept' : 'Sign in & accept')
-                    : isSignUp
-                      ? 'Sign up'
-                      : 'Sign in'}
-              </Button>
-              {invitePreview && (
-                <button
-                  type="button"
-                  className="w-full text-sm text-muted-foreground hover:text-foreground"
-                  onClick={() => setIsSignUp(!isSignUp)}
-                >
-                  {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Create one'}
-                </button>
-              )}
-              {!invitePreview && !isSignUp && (
-                <button
-                  type="button"
-                  className="w-full text-sm text-muted-foreground hover:text-foreground"
-                  onClick={handlePasswordReset}
-                  disabled={loading}
-                >
-                  Forgot password?
-                </button>
-              )}
-              {!invitePreview && !INVITE_ONLY && (
-                <button
-                  type="button"
-                  className="w-full text-sm text-muted-foreground hover:text-foreground"
-                  onClick={() => setIsSignUp(!isSignUp)}
-                >
-                  {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
-                </button>
-              )}
-              {INVITE_ONLY && !invitePreview && (
-                <p className="text-center text-sm text-muted-foreground">
-                  socialHyve is invite-only.{' '}
-                  <Link to="/waitlist" className="font-medium text-honey-dark hover:underline">
-                    Join the waitlist
-                  </Link>
-                </p>
-              )}
-            </form>
-          )}
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-ink">← Back to home</Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+          <div>
+            <label htmlFor="login-password" className="mb-1.5 block text-sm font-semibold">Password</label>
+            <Input id="login-password" type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 text-base md:h-12" />
+          </div>
+          {error ? <p role="alert" className="rounded-[14px] bg-rust-pale px-4 py-3 text-rust">{error}</p> : null}
+          {resetSent ? <p role="status" className="rounded-[14px] bg-moss-pale px-4 py-3 text-moss">We emailed you a link to get back in. Check your spam folder too.</p> : null}
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            {loading ? 'One moment…' : isSignUp ? 'Create account' : 'Sign in'}
+          </Button>
+          <div className="flex flex-wrap justify-between gap-x-6">
+            {invitePreview || !INVITE_ONLY ? (
+              <button type="button" className={linkClass} onClick={() => setIsSignUp(!isSignUp)}>{isSignUp ? 'I already have an account' : 'I need an account'}</button>
+            ) : <Link to="/waitlist" className={`${linkClass} inline-flex items-center`}>Join the waitlist</Link>}
+            {!isSignUp ? <button type="button" className={linkClass} onClick={handlePasswordReset} disabled={loading}>Forgot your password?</button> : null}
+          </div>
+        </form>
+      )}
+    </DoorPage>
   );
 }

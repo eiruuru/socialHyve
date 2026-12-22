@@ -20,7 +20,6 @@ const PricingPage = lazyWithRetry(() => import('@/pages/PricingPage'));
 const PrivacyPage = lazyWithRetry(() => import('@/pages/PrivacyPage'));
 const TermsPage = lazyWithRetry(() => import('@/pages/TermsPage'));
 const AcceptableUsePage = lazyWithRetry(() => import('@/pages/AcceptableUsePage'));
-const MarketingCapturePage = lazyWithRetry(() => import('@/pages/MarketingCapturePage'));
 const LoginPage = lazyWithRetry(() => import('@/pages/LoginPage'));
 const HomePage = lazyWithRetry(() => import('@/pages/HomePage'));
 const DemoStart = lazyWithRetry(() => import('@/demo/DemoStart'));
@@ -98,7 +97,6 @@ export const router = createBrowserRouter([
   { path: '/login', element: <LoginRedirect /> },
   { path: '/review/:token', element: lazyElement(ReviewLinkPage) },
   { path: '/s/:slug', element: lazyElement(ShortLinkRedirectPage) },
-  { path: '/__marketing-capture', element: lazyElement(MarketingCapturePage) },
   {
     path: '/app',
     children: [

@@ -4,7 +4,7 @@ import { SITE_NAME, SITE_URL, WAITLIST_EMAIL } from '@/lib/siteConfig';
 
 export default function TermsPage() {
   return (
-    <LegalPageLayout title="Terms of Service" description={PAGE_DESCRIPTIONS.terms}>
+    <LegalPageLayout title="Terms of Service" description={PAGE_DESCRIPTIONS.terms} updated="December 2026">
       <p>
         These Terms of Service (&quot;Terms&quot;) govern your use of {SITE_NAME} at {SITE_URL}.
         By accessing or using the service, you agree to these Terms.
@@ -27,13 +27,13 @@ export default function TermsPage() {
       <ul>
         <li>Paid plans are billed monthly through Creem, which acts as merchant of record for payments, taxes, and invoicing.</li>
         <li>Prices shown on our pricing page are exclusive of applicable taxes unless stated otherwise; Creem may collect VAT or sales tax as required.</li>
-        <li>Subscriptions renew automatically until canceled. Contact{' '}
+        <li>Subscriptions renew automatically until canceled. You can cancel any time from Settings, Billing, and keep access until the end of the month you paid for. Contact{' '}
           <a href={`mailto:${WAITLIST_EMAIL}`} className="font-medium text-honey-dark hover:underline">
             {WAITLIST_EMAIL}
           </a>{' '}
-          for billing support or cancellation requests.
+          for billing support.
         </li>
-        <li>Plan features are enforced in the application. Downgrading may limit access to team, client member, or Canva features.</li>
+        <li>Each plan covers a set number of clients and team members, listed on our pricing page. Moving to a smaller plan limits what you can add and may close team, client login or Canva features. It does not delete your data.</li>
       </ul>
 
       <h2>Third-party platforms</h2>

@@ -44,6 +44,15 @@ export const HELP_TOPICS = [
     ],
   },
   {
+    id: 'results',
+    title: 'Results and reports',
+    items: [
+      { q: 'Where do I see how posts did?', a: 'On the Results page. Pick a month and you see reach, likes and comments for every post of that client, best first.' },
+      { q: 'How do I send a client their monthly report?', steps: ['Open Results and pick the month.', 'Press "Share the report" and add a note if you like.', 'Send the link. Your client opens it without a login and can save it as a PDF.'] },
+      { q: 'Why is there no reach?', a: 'Likes and comments come with every Facebook connection. Reach needs two extra permissions, read_insights and instagram_manage_insights. The Results page tells you when they are missing.' },
+    ],
+  },
+  {
     id: 'csv-import',
     title: 'Import from a spreadsheet',
     items: [

@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input';
 import { invokeFunction } from '@/lib/supabaseFunctions';
 import { showToast } from '@/lib/toast';
 
-const PERMISSIONS = ['business_management', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
+const PERMISSIONS = ['business_management', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish', 'read_insights', 'instagram_manage_insights'];
 
 const STEPS = [
   ['Open System users', 'In Meta Business, press Add and name it socialHyve posting. The Employee role is enough.'],
   ['Assign assets', 'Tick your clients\' Facebook pages and Instagram accounts with full access, and the socialHyve app. If the app is not listed, add it first under Accounts, Apps.'],
-  ['Generate a token', 'Pick the socialHyve app, set the expiry to Never, and tick the permissions below.'],
+  ['Generate a token', 'Pick the socialHyve app, set the expiry to Never, and tick the permissions below. The last two are for reach; leave them out if they are not listed.'],
 ];
 
 /** Connect through the Meta Business portfolio, so nobody has to log in every 90 days. */

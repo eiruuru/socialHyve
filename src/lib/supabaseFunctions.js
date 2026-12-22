@@ -22,6 +22,8 @@ const FUNCTION_MAP = {
   metaResolveIgUsers: 'meta-resolve-ig-users',
   cleanupPostMedia: 'cleanup-post-media',
   refreshTokens: 'refresh-tokens',
+  postResults: 'post-results',
+  reportByToken: 'report-by-token',
   reviewByToken: 'review-by-token',
   acceptInvite: 'accept-invite',
   addMemberByEmail: 'add-member-by-email',

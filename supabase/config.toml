@@ -88,3 +88,10 @@ public = true
 
 [functions.creem-portal]
 verify_jwt = true
+
+# These two check the caller themselves: cron or a signed-in person, and a report link.
+[functions.post-results]
+verify_jwt = false
+
+[functions.report-by-token]
+verify_jwt = false

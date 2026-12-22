@@ -38,6 +38,8 @@ export const PAGE_DESCRIPTIONS = {
   activity: 'Review workspace activity including post deletes, publishes, and team changes.',
   metaAccounts: 'Connect Facebook logins and import Pages and Instagram accounts for your workspace.',
   help: 'Short answers about posts, approvals, the calendar, people and connections.',
+  results: 'Reach, likes and comments for every post, month by month.',
+  report: 'How this month\'s posts did.',
   reviewLink: 'Approve or request changes on a shared post review link.',
 };
 

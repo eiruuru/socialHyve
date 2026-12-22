@@ -35,6 +35,12 @@ const POSTS = [
   ['tidal', 'Croissant collab', 'Something flaky is coming.', ['tidal-pastry'], 12, '07:00', 'scheduled'],
   ['clay', 'Gift wrapping', 'Every order in the next two weeks comes wrapped in handmade paper.', ['clay-vases'], 14, '12:00', 'draft'],
   ['fern', 'Slow Sunday', 'A longer class for a shorter to-do list.', ['fern-breathe'], 15, '09:00', 'scheduled'],
+  // Last month, for the results page.
+  ['tidal', 'Rainy day cocoa', 'It is raining. We have cocoa. You know the way.', ['tidal-cup'], -45, '15:00', 'published'],
+  ['clay', 'Kiln opening', 'Forty hours of waiting, one minute of opening the door.', ['clay-vases'], -42, '12:00', 'published'],
+  ['fern', 'Five minute stretch', 'Five minutes, one towel, no excuses.', ['fern-mat'], -40, '07:00', 'published'],
+  ['tidal', 'Barista favourites', 'We asked behind the bar. Three out of four said cortado.', ['tidal-beans'], -36, '09:00', 'published'],
+  ['clay', 'Mug shapes', 'Round, tall or stubborn. Which mug are you?', ['clay-bowls'], -34, '17:00', 'published'],
 ];
 
 const STATE = {
@@ -86,7 +92,7 @@ export function buildDemoDb() {
     }],
     canva_connections: [{ id: id('0013', 1), workspace_id: DEMO_ORG_ID, client_id: DEMO_CLIENTS.tidal, token_expires_at: iso(DAY), created_at: iso(-90 * DAY) }],
     social_accounts: [], client_social_account_assignments: [],
-    posts: [], post_media: [], post_targets: [], post_comments: [], post_activity: [], review_links: [], review_link_posts: [], hashtag_sets: [], publish_jobs: [],
+    posts: [], post_media: [], post_targets: [], post_results: [], client_reports: [], post_comments: [], post_activity: [], review_links: [], review_link_posts: [], hashtag_sets: [], publish_jobs: [],
     user_notifications: [], user_notification_reads: [], workspace_events: [], short_links: [],
   };
 
@@ -136,6 +142,16 @@ export function buildDemoDb() {
         error_message: state === 'failed' && platform === 'facebook' ? 'Facebook asked for a new login.' : null,
         permalink: null, published_at: state === 'published' ? at : null,
       }));
+    }
+    if (state === 'published') {
+      ['facebook', 'instagram'].forEach((platform, j) => {
+        const reach = Math.round((platform === 'instagram' ? 620 : 380) * (1 + ((n * 7) % 11) / 4) * (dayOffset < -30 ? 0.8 : 1));
+        db.post_results.push({
+          id: id('0028', n * 10 + j), post_target_id: id('0022', n * 10 + j), post_id: postId, platform, reach, views: Math.round(reach * 1.4),
+          likes: Math.round(reach * (0.05 + ((n * 3) % 5) / 100)), comments: Math.round(reach * 0.006) + (n % 4), shares: n % 5, saves: j ? n % 7 : null,
+          permalink: null, problem: null, fetched_at: iso(-3600000),
+        });
+      });
     }
     db.post_activity.push({ id: id('0023', n * 10), post_id: postId, user_id: editor.id, action: 'created', detail: 'Post created', created_at: created });
     if (approval === 'pending') {

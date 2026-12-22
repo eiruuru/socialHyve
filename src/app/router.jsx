@@ -14,6 +14,8 @@ import { lazyWithRetry } from '@/app/lazyWithRetry';
 const LandingPage = lazyWithRetry(() => import('@/pages/LandingPage'));
 const FaqPage = lazyWithRetry(() => import('@/pages/FaqPage'));
 const ReviewLinkPage = lazyWithRetry(() => import('@/pages/ReviewLinkPage'));
+const ReportPage = lazyWithRetry(() => import('@/pages/ReportPage'));
+const ResultsPage = lazyWithRetry(() => import('@/pages/ResultsPage'));
 const ShortLinkRedirectPage = lazyWithRetry(() => import('@/pages/ShortLinkRedirectPage'));
 const WaitlistPage = lazyWithRetry(() => import('@/pages/WaitlistPage'));
 const PricingPage = lazyWithRetry(() => import('@/pages/PricingPage'));
@@ -96,6 +98,7 @@ export const router = createBrowserRouter([
   { path: '/demo', element: lazyElement(DemoStart) },
   { path: '/login', element: <LoginRedirect /> },
   { path: '/review/:token', element: lazyElement(ReviewLinkPage) },
+  { path: '/report/:token', element: lazyElement(ReportPage) },
   { path: '/s/:slug', element: lazyElement(ShortLinkRedirectPage) },
   {
     path: '/app',
@@ -115,6 +118,7 @@ export const router = createBrowserRouter([
               { path: 'posts/new', element: lazyElement(PostComposerPage) },
               { path: 'posts/import', element: guardedElement(PostImportPage) },
               { path: 'posts/:id/*', element: lazyElement(PostPageSwitch) },
+              { path: 'results', element: teamElement(ResultsPage) },
               { path: 'clients', element: teamElement(ClientsPage) },
               { path: 'clients/:clientId', element: teamElement(ClientPage) },
               { path: 'people', element: teamElement(PeoplePage) },

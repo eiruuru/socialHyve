@@ -22,3 +22,17 @@ export async function assertOrgHasProPlan(
     throw new Error(`${feature} requires the Pro plan`);
   }
 }
+
+/** Only the owner and admins may see or change what the workspace pays for. */
+export async function assertBillingAdmin(
+  service: ReturnType<typeof getServiceClient>,
+  userId: string,
+  orgId: string,
+): Promise<void> {
+  const [{ data: org }, { data: member }] = await Promise.all([
+    service.from('organizations').select('owner_id').eq('id', orgId).maybeSingle(),
+    service.from('organization_members').select('role').eq('organization_id', orgId).eq('user_id', userId).maybeSingle(),
+  ]);
+  if (org?.owner_id === userId || ['owner', 'admin'].includes(member?.role as string)) return;
+  throw new Error('Only organization owners and admins can manage billing');
+}

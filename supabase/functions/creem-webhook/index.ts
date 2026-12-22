@@ -73,6 +73,7 @@ async function activateSubscription(
     creem_customer_id: customerId,
     creem_subscription_id: subscriptionId,
     subscription_current_period_end: periodEnd,
+    subscription_ends_at: null,
   }).eq('id', organizationId);
 }
 
@@ -139,9 +140,24 @@ Deno.serve(async (req) => {
       || eventType === 'subscription.expired'
       || eventType === 'subscription.unpaid'
     ) {
+      // "expired" also arrives while Creem is still retrying the card. Only an ended one closes the plan.
+      if (eventType !== 'subscription.expired' || obj.status === 'canceled') {
+        await service.from('organizations').update({
+          subscription_status: 'canceled',
+          subscription_current_period_end: extractPeriodEnd(obj),
+          subscription_ends_at: null,
+        }).eq('id', organizationId);
+      }
+    } else if (eventType === 'subscription.scheduled_cancel') {
+      // They paid for this month, so everything stays open until it ends.
       await service.from('organizations').update({
-        subscription_status: eventType === 'subscription.canceled' ? 'canceled' : 'canceled',
+        subscription_ends_at: extractPeriodEnd(obj),
+      }).eq('id', organizationId);
+    } else if (eventType === 'subscription.update' && plan) {
+      await service.from('organizations').update({
+        plan,
         subscription_current_period_end: extractPeriodEnd(obj),
+        ...(obj.status === 'active' ? { subscription_ends_at: null } : {}),
       }).eq('id', organizationId);
     } else if (eventType === 'subscription.past_due') {
       await service.from('organizations').update({

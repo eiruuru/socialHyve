@@ -82,3 +82,6 @@ verify_jwt = false
 
 [storage.buckets.post-media]
 public = true
+
+[functions.creem-portal]
+verify_jwt = true

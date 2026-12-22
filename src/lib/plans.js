@@ -13,43 +13,38 @@ export const SUBSCRIPTION_STATUS = {
   CANCELED: 'canceled',
 };
 
-/** Display prices — must match Creem product prices in the dashboard. */
+/**
+ * Prices must match the Creem products. Limits must match supabase/migrations/057_plan_limits.sql,
+ * which is what enforces them.
+ */
 export const PLANS = {
   [PLAN_IDS.STARTER]: {
     id: PLAN_IDS.STARTER,
     name: 'Starter',
-    priceLabel: '$2',
-    compareAtPriceLabel: '$5',
-    priceNote: 'Intro pricing',
-    interval: 'month',
-    description: 'Schedule and approve posts for your clients with manual media uploads.',
+    price: 9,
+    limits: { clients: 3, team: 1 },
+    description: 'For one person looking after a few brands.',
     features: [
-      'Approval queue & content calendar',
-      'Facebook & Instagram publishing',
-      'Workspace Meta pool & Social Links',
-      'Manual media upload',
-      'AI Caption assistant',
-      'Interactions inbox',
-    ],
-    limitations: [
-      'No team members (owner only)',
-      'No client member invites',
-      'No Canva import',
+      'Up to 3 clients',
+      'Posts, Reels and Stories for Facebook and Instagram',
+      'Calendar, board and grid preview',
+      'Review links your clients open without a login',
+      'AI captions in each client\'s voice',
     ],
   },
   [PLAN_IDS.PRO]: {
     id: PLAN_IDS.PRO,
     name: 'Pro',
-    priceLabel: '$15',
-    interval: 'month',
-    description: 'Everything in Starter, plus team collaboration and Canva import.',
+    price: 18,
+    limits: { clients: 10, team: 5 },
+    description: 'For a team, with clients who log in.',
     features: [
+      'Up to 10 clients',
+      '5 people on your team, each with a role',
+      'Client logins, as many as you like',
+      'Canva designs straight into posts',
       'Everything in Starter',
-      'Team invites & roles',
-      'Client member invites (Creatives QA & Guest)',
-      'Canva design import',
     ],
-    limitations: [],
     highlighted: true,
   },
 };

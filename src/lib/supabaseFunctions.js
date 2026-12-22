@@ -29,6 +29,7 @@ const FUNCTION_MAP = {
   createNotifications: 'create-notifications',
   sendPushNotification: 'send-push-notification',
   creemCreateCheckout: 'creem-create-checkout',
+  creemPortal: 'creem-portal',
   creemWebhook: 'creem-webhook',
   platformAdminBootstrap: 'platform-admin-bootstrap',
   waitlistSubmit: 'waitlist-submit',

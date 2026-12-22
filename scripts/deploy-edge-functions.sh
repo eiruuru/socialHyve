@@ -67,6 +67,7 @@ FUNCTIONS=(
   send-push-notification
   creem-create-checkout
   creem-webhook
+  creem-portal
   platform-admin-bootstrap
   waitlist-submit
   admin-list-waitlist

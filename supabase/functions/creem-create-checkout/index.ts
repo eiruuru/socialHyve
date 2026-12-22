@@ -1,3 +1,4 @@
+import { assertBillingAdmin } from '../_shared/billing.ts';
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
 import {
   creemFetch,
@@ -5,29 +6,6 @@ import {
   productIdForPlan,
 } from '../_shared/creem.ts';
 import { getOrganizationForUser, getServiceClient, requireUser } from '../_shared/supabase.ts';
-
-async function assertBillingAdmin(
-  service: ReturnType<typeof getServiceClient>,
-  userId: string,
-  orgId: string,
-) {
-  const { data: org } = await service
-    .from('organizations')
-    .select('owner_id')
-    .eq('id', orgId)
-    .maybeSingle();
-  if (org?.owner_id === userId) return;
-
-  const { data: member } = await service
-    .from('organization_members')
-    .select('role')
-    .eq('organization_id', orgId)
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (member && ['owner', 'admin'].includes(member.role as string)) return;
-  throw new Error('Only organization owners and admins can manage billing');
-}
 
 Deno.serve(async (req) => {
   const opt = handleOptions(req);
@@ -53,6 +31,23 @@ Deno.serve(async (req) => {
 
     const service = getServiceClient();
     await assertBillingAdmin(service, user.id, org.id);
+
+    // Somebody who already pays moves to the other plan. A second checkout would bill them twice.
+    const { data: current } = await service
+      .from('organizations')
+      .select('plan, subscription_status, creem_subscription_id')
+      .eq('id', org.id)
+      .maybeSingle();
+    if (current?.creem_subscription_id && ['active', 'trialing', 'past_due'].includes(current.subscription_status)) {
+      if (current.plan === plan) return jsonResponse({ error: 'You are already on this plan.' }, 400);
+      await creemFetch(`/subscriptions/${encodeURIComponent(current.creem_subscription_id)}/upgrade`, {
+        method: 'POST',
+        body: JSON.stringify({ product_id: productId, update_behavior: 'proration-charge-immediately' }),
+      });
+      const { error } = await service.from('organizations').update({ plan }).eq('id', org.id);
+      if (error) throw error;
+      return jsonResponse({ changed: true, plan });
+    }
 
     const successUrl = `${config.appUrl}/app/settings/account?tab=billing&checkout=success`;
     const payload: Record<string, unknown> = {

@@ -8,13 +8,14 @@ import { useAuth } from '@/lib/AuthContext';
 import { INVITE_ONLY } from '@/lib/siteConfig';
 import { DocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
+import { NewPassword } from '@/components/auth/NewPassword';
 import { DoorPage } from '@/components/shell/DoorPage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoadingAuth } = useAuth();
+  const { isAuthenticated, isLoadingAuth, needsNewPassword } = useAuth();
   const [searchParams] = useSearchParams();
   const orgToken = searchParams.get('invite');
   const clientToken = searchParams.get('clientInvite');
@@ -39,9 +40,9 @@ export default function LoginPage() {
   }, [wantsSignup, inviteToken, navigate]);
 
   useEffect(() => {
-    if (isLoadingAuth || !isAuthenticated || inviteToken) return;
+    if (isLoadingAuth || !isAuthenticated || inviteToken || needsNewPassword) return;
     navigate('/app', { replace: true });
-  }, [isAuthenticated, isLoadingAuth, inviteToken, navigate]);
+  }, [isAuthenticated, isLoadingAuth, inviteToken, needsNewPassword, navigate]);
 
   useEffect(() => {
     if (!inviteToken || !inviteType) return;
@@ -142,6 +143,8 @@ export default function LoginPage() {
       ? formatClientRole(invitePreview.role)
       : formatRoleLabel(invitePreview.role))
     : null;
+
+  if (needsNewPassword) return <NewPassword />;
 
   const accepting = inviteLoading || (isAuthenticated && inviteToken);
   const linkClass = 'min-h-11 font-semibold text-honey-dark underline underline-offset-4';

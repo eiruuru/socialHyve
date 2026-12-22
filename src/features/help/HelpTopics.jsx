@@ -22,7 +22,7 @@ export function HelpTopics() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
-      <div className="lg:sticky lg:top-24 lg:self-start">
+      <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <Input type="search" aria-label="Search help" placeholder="Search help" value={search} onChange={(event) => setSearch(event.target.value)} className="h-12 text-base md:h-12" />
         <nav aria-label="Help topics" className="no-scrollbar -mx-4 mt-3 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:block lg:px-0">
           {topics.map((topic) => (

@@ -5,6 +5,8 @@ import { RequireAuth } from '@/app/RequireAuth';
 import { AppShell } from '@/app/AppShell';
 import { AppIndexRedirect } from '@/app/AppIndexRedirect';
 import { DeviceRouteGuard } from '@/app/DeviceRouteGuard';
+import { TeamOnly } from '@/app/TeamOnly';
+import { ToClientPage } from '@/app/ToClientPage';
 import { RequirePlatformAdmin } from '@/app/RequirePlatformAdmin';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { lazyWithRetry } from '@/app/lazyWithRetry';
@@ -29,12 +31,10 @@ const PostImportPage = lazyWithRetry(() => import('@/pages/PostImportPage'));
 const PostPageSwitch = lazyWithRetry(() => import('@/app/PostPageSwitch').then((m) => ({ default: m.PostPageSwitch })));
 const InteractionsPage = lazyWithRetry(() => import('@/pages/InteractionsPage'));
 const MetaConnectionPage = lazyWithRetry(() => import('@/pages/MetaConnectionPage'));
-const ConnectedAccountsPage = lazyWithRetry(() => import('@/pages/ConnectedAccountsPage'));
-const CanvaSettingsPage = lazyWithRetry(() => import('@/pages/CanvaSettingsPage'));
 const AccountSettingsPage = lazyWithRetry(() => import('@/pages/AccountSettingsPage'));
 const ClientsPage = lazyWithRetry(() => import('@/pages/ClientsPage'));
-const TeamPage = lazyWithRetry(() => import('@/pages/TeamPage'));
-const ClientMembersPage = lazyWithRetry(() => import('@/pages/ClientMembersPage'));
+const ClientPage = lazyWithRetry(() => import('@/pages/ClientPage'));
+const PeoplePage = lazyWithRetry(() => import('@/pages/PeoplePage'));
 const HelpPage = lazyWithRetry(() => import('@/pages/HelpPage'));
 const AdminLayout = lazyWithRetry(() => import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 const AdminDashboardPage = lazyWithRetry(() => import('@/pages/admin/AdminDashboardPage'));
@@ -76,6 +76,16 @@ function guardedElement(Component) {
   );
 }
 
+function teamElement(Component) {
+  return (
+    <TeamOnly>
+      <Lazy>
+        <Component />
+      </Lazy>
+    </TeamOnly>
+  );
+}
+
 export const router = createBrowserRouter([
   { path: '/', element: lazyElement(LandingPage) },
   { path: '/faq', element: lazyElement(FaqPage) },
@@ -107,14 +117,16 @@ export const router = createBrowserRouter([
               { path: 'posts/new', element: lazyElement(PostComposerPage) },
               { path: 'posts/import', element: guardedElement(PostImportPage) },
               { path: 'posts/:id/*', element: lazyElement(PostPageSwitch) },
-              { path: 'clients', element: guardedElement(ClientsPage) },
-              { path: 'clients/:clientId/members', element: guardedElement(ClientMembersPage) },
+              { path: 'clients', element: teamElement(ClientsPage) },
+              { path: 'clients/:clientId', element: teamElement(ClientPage) },
+              { path: 'people', element: teamElement(PeoplePage) },
+              { path: 'clients/:clientId/members', element: <ToClientPage people /> },
               { path: 'client/:clientId/review', element: <Navigate to="/app/home" replace /> },
-              { path: 'team', element: guardedElement(TeamPage) },
+              { path: 'team', element: <Navigate to="/app/people?show=team" replace /> },
               { path: 'settings/account', element: lazyElement(AccountSettingsPage) },
               { path: 'settings/meta', element: guardedElement(MetaConnectionPage) },
-              { path: 'settings/accounts', element: guardedElement(ConnectedAccountsPage) },
-              { path: 'settings/canva', element: guardedElement(CanvaSettingsPage) },
+              { path: 'settings/accounts', element: <ToClientPage /> },
+              { path: 'settings/canva', element: <ToClientPage /> },
               { path: 'help', element: guardedElement(HelpPage) },
               {
                 path: 'admin',

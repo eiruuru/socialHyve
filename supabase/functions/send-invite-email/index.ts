@@ -24,7 +24,7 @@ function inviteLink(type: string, token: string, appOrigin?: string) {
 }
 
 function formatClientRole(role: string): string {
-  if (role === 'creatives_qa' || role === 'approver') return 'Creatives QA';
+  if (role === 'creatives_qa' || role === 'approver') return 'Reviewer';
   if (role === 'guest' || role === 'viewer') return 'Guest';
   return role;
 }

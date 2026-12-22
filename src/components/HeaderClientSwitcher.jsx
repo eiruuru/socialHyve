@@ -1,12 +1,17 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Building2, Check, ChevronDown } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useClient } from '@/lib/clientContext';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { Menu, menuItemClass } from '@/components/shell/Menu';
+import { useMembership } from '@/lib/membershipContext';
 import { cn } from '@/lib/utils';
 
 export function HeaderClientSwitcher({ className }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { isClientOnly } = useMembership();
   const { clients, activeClient, setActiveClient, loading } = useClient();
 
   if (loading) {
@@ -32,26 +37,37 @@ export function HeaderClientSwitcher({ className }) {
         </button>
       )}
     >
-      {(close) => clients.map((client) => {
-        const selected = client.id === activeClient?.id;
-        return (
-          <button
-            key={client.id}
-            type="button"
-            aria-pressed={selected}
-            className={cn(menuItemClass, selected && 'bg-neutral-100')}
-            onClick={() => {
-              setActiveClient(client);
-              queryClient.invalidateQueries();
-              close();
-            }}
-          >
-            <HexAvatar name={client.name} size={28} />
-            <span className="min-w-0 flex-1 truncate">{client.name}</span>
-            {selected ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
-          </button>
-        );
-      })}
+      {(close) => (
+        <>
+          {clients.map((client) => {
+            const selected = client.id === activeClient?.id;
+            return (
+              <button
+                key={client.id}
+                type="button"
+                aria-pressed={selected}
+                className={cn(menuItemClass, selected && 'bg-neutral-100')}
+                onClick={() => {
+                  setActiveClient(client);
+                  queryClient.invalidateQueries();
+                  // On a client's own page, switching means opening the other one.
+                  if (/^\/app\/clients\/./.test(pathname)) navigate(`/app/clients/${client.id}`);
+                  close();
+                }}
+              >
+                <HexAvatar name={client.name} size={28} />
+                <span className="min-w-0 flex-1 truncate">{client.name}</span>
+                {selected ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
+              </button>
+            );
+          })}
+          {!isClientOnly && activeClient ? (
+            <Link to={`/app/clients/${activeClient.id}`} onClick={close} className={cn(menuItemClass, 'mt-1.5 border-t border-neutral-200 pt-3')}>
+              <Building2 className="h-4 w-4" aria-hidden /> Pages, Canva and people
+            </Link>
+          ) : null}
+        </>
+      )}
     </Menu>
   );
 }

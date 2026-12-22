@@ -485,7 +485,8 @@ export async function deliverInviteLink({
   const link = type === 'organization'
     ? buildOrganizationInviteLink(token)
     : buildClientInviteLink(token);
-  await navigator.clipboard.writeText(link);
+  // Phones often refuse the clipboard here. The email still has to go out.
+  const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
   let emailSent = false;
   try {
     await sendInviteEmail({
@@ -498,11 +499,10 @@ export async function deliverInviteLink({
     });
     emailSent = true;
   } catch (err) {
-    if (!String(err.message).includes('Email not configured')) {
-      throw err;
-    }
+    // The invite itself is saved, so hand back the link instead of failing.
+    console.warn('Invite email not sent:', err.message);
   }
-  return { emailSent, link };
+  return { emailSent, copied, link };
 }
 
 export async function resendClientInviteReminder(inviteId) {

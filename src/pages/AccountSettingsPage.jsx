@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { AppPage, BandTabs, PageBand } from '@/components/shell/AppPage';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
@@ -15,8 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { TabsRoot, TabsContent } from '@/components/ui/tabs';
 import { MetaConnectionPanel } from '@/features/settings/MetaConnectionPanel';
-import { ClientsPanel } from '@/features/settings/ClientsPanel';
-import { TeamPanel } from '@/features/settings/TeamPanel';
 import { ActivityLogPanel } from '@/features/settings/ActivityLogPanel';
 import { BillingPanel } from '@/features/settings/BillingPanel';
 import { WorkspacePanel } from '@/features/settings/WorkspacePanel';
@@ -47,13 +45,11 @@ function StatusBanner({ message, tone = 'success' }) {
 
 export default function AccountSettingsPage() {
   const { user } = useAuth();
-  const { isOwnerOrAdmin, isOrgTeam, isClientOnly, canUseTeam } = useMembership();
+  const { isOwnerOrAdmin } = useMembership();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const showBillingTab = isOwnerOrAdmin;
   const showWorkspaceTab = isOwnerOrAdmin;
-  const showClientsTab = isOrgTeam && !isClientOnly;
-  const showTeamTab = isOwnerOrAdmin && canUseTeam;
   const showActivityTab = isOwnerOrAdmin;
   const showMetaTab = isOwnerOrAdmin;
 
@@ -68,8 +64,6 @@ export default function AccountSettingsPage() {
     ) {
       return 'meta';
     }
-    if (tab === 'clients' && showClientsTab) return 'clients';
-    if (tab === 'team' && showTeamTab) return 'team';
     if (tab === 'activity' && showActivityTab) return 'activity';
     return 'profile';
   })();
@@ -78,20 +72,16 @@ export default function AccountSettingsPage() {
     const tabs = [{ id: 'profile', label: 'You' }, { id: 'notifications', label: 'Notifications' }];
     if (showWorkspaceTab) tabs.unshift({ id: 'workspace', label: 'Workspace' });
     if (showBillingTab) tabs.push({ id: 'billing', label: 'Billing' });
-    if (showClientsTab) tabs.push({ id: 'clients', label: 'Clients' });
-    if (showTeamTab) tabs.push({ id: 'team', label: 'Team' });
     if (showActivityTab) tabs.push({ id: 'activity', label: 'Activity' });
     if (showMetaTab) tabs.push({ id: 'meta', label: 'Facebook login' });
     return tabs;
-  }, [showBillingTab, showWorkspaceTab, showClientsTab, showTeamTab, showActivityTab, showMetaTab]);
+  }, [showBillingTab, showWorkspaceTab, showActivityTab, showMetaTab]);
 
   const settingsMeta = useMemo(() => {
     const tabMeta = {
       billing: { title: 'Billing', description: 'Manage your socialHyve subscription and plan.' },
       workspace: { title: 'Workspace', description: PAGE_DESCRIPTIONS.workspace },
       profile: { title: 'Profile', description: PAGE_DESCRIPTIONS.profile },
-      clients: { title: 'Clients', description: PAGE_DESCRIPTIONS.clients },
-      team: { title: 'Team', description: PAGE_DESCRIPTIONS.team },
       activity: { title: 'Activity', description: PAGE_DESCRIPTIONS.activity },
       meta: { title: 'Meta accounts', description: PAGE_DESCRIPTIONS.metaAccounts },
     };
@@ -279,6 +269,10 @@ export default function AccountSettingsPage() {
       showToast({ title: 'Push permission denied', variant: 'error' });
     }
   };
+
+  // These moved to pages of their own.
+  if (searchParams.get('tab') === 'clients') return <Navigate to="/app/clients" replace />;
+  if (searchParams.get('tab') === 'team') return <Navigate to="/app/people?show=team" replace />;
 
   if (isLoading) {
     return <p className="text-muted-foreground">Loading settings…</p>;
@@ -507,18 +501,6 @@ export default function AccountSettingsPage() {
         {showBillingTab && (
           <TabsContent value="billing">
             <BillingPanel />
-          </TabsContent>
-        )}
-
-        {showClientsTab && (
-          <TabsContent value="clients">
-            <ClientsPanel />
-          </TabsContent>
-        )}
-
-        {showTeamTab && (
-          <TabsContent value="team">
-            <TeamPanel />
           </TabsContent>
         )}
 

@@ -20,6 +20,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { try { localStorage.setItem(DEMO_DB_KEY, JSON.stringify(db)); } catch { /* full */ } }, 100);
 }
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (db) { try { localStorage.setItem(DEMO_DB_KEY, JSON.stringify(db)); } catch { /* full */ } } });
 const table = (name) => { load(); if (!db[name]) db[name] = []; return db[name]; };
 const uuid = () => crypto.randomUUID();
 const json = (body, status = 200, headers = {}) => new Response(body === undefined ? null : JSON.stringify(body), {
@@ -267,12 +268,41 @@ function reviewLink({ token, action, name, postIds = [], decision, comment }) {
   });
 }
 
+/* Fixed text: the demo never calls an AI. */
+const CAPTIONS = [
+  'Good things take a slow hand. Come and see what we made this morning.',
+  'You asked, we made more. First come, first served from nine.',
+  'Tell us honestly: would you share this one, or keep it to yourself?',
+];
+const MORE_CAPTIONS = [
+  'Some mornings go exactly right. This was one of them.',
+  'Three of us, one table, a lot of coffee. This is what came out of it.',
+  'Save this for the weekend. You will thank yourself on Saturday.',
+];
+function demoCaptions({ length, previous = [] }) {
+  if (length === 'shorter' && previous.length) return previous.map((text) => text.split(/(?<=[.?!])\s/)[0]);
+  if (length === 'longer' && previous.length) return previous.map((text) => `${text}\n\nWe are here all week, and we saved you a seat.`);
+  return previous[0] === CAPTIONS[0] ? MORE_CAPTIONS : CAPTIONS;
+}
+
+/* The demo client's own post pictures, as if they were made in Canva. */
+function demoDesigns(clientId) {
+  const posts = table('posts').filter((post) => post.client_id === clientId);
+  const seen = new Set();
+  return posts.flatMap((post) => {
+    const media = table('post_media').find((row) => row.post_id === post.id && row.public_url?.startsWith('/demo/'));
+    if (!media || seen.has(media.public_url)) return [];
+    seen.add(media.public_url);
+    return [{ id: post.id, title: post.internal_name, thumbnailUrl: media.public_url }];
+  });
+}
+
 function serverFunction(name, body = {}) {
   load();
   switch (name) {
     case 'publish-post': return publish(body.postId);
-    case 'generate-caption': return { caption: 'Good things take a slow hand. Come and see what came out of the oven this morning.' };
-    case 'canva-list-designs': return { items: [], designs: [] };
+    case 'generate-caption': return { captions: demoCaptions(body) };
+    case 'canva-list-designs': return { designs: demoDesigns(body.clientId) };
     case 'meta-search-locations': return { locations: [], results: [] };
     case 'create-notifications':
     case 'send-workflow-email':

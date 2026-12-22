@@ -11,12 +11,12 @@ const LEGACY_CLIENT_ROLES = {
 };
 
 export const CLIENT_ROLE_OPTIONS = [
-  { value: CLIENT_ROLE.APPROVER, label: 'Creatives QA' },
+  { value: CLIENT_ROLE.APPROVER, label: 'Reviewer' },
   { value: CLIENT_ROLE.VIEWER, label: 'Guest' },
 ];
 
 const CLIENT_ROLE_LABELS = {
-  [CLIENT_ROLE.APPROVER]: 'Creatives QA',
+  [CLIENT_ROLE.APPROVER]: 'Reviewer',
   [CLIENT_ROLE.VIEWER]: 'Guest',
 };
 

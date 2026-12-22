@@ -97,7 +97,7 @@ export default function CalendarPage() {
       <EmptyHiveState
         title="No clients yet"
         description={readOnly || membership.isManager ? 'Ask your agency to add you to a client.' : 'Add a client to start planning posts.'}
-        action={readOnly || membership.isManager ? null : <Button asChild><Link to="/app/settings/account?tab=clients">Add a client</Link></Button>}
+        action={readOnly || membership.isManager ? null : <Button asChild><Link to="/app/clients">Add a client</Link></Button>}
       />
     );
   }

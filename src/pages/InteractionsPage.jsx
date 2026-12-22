@@ -269,7 +269,7 @@ export default function InteractionsPage() {
       {!hasAccounts && (
         <div className="rounded-hyve-md border border-neutral-200 bg-paper-alt p-4 text-sm">
           Assign Facebook or Instagram pages under{' '}
-          <Link to="/app/settings/accounts" className="underline">Social Links</Link>{' '}
+          <Link to="/app/clients" className="underline">Clients</Link>{' '}
           to sync comments and DMs.
         </div>
       )}

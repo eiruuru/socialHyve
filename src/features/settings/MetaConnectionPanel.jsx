@@ -109,7 +109,7 @@ export function MetaConnectionPanel() {
     <div className="min-w-0 space-y-6 overflow-x-hidden">
       <p className="text-muted-foreground">
         Connect Facebook accounts at the organization level, then assign pages to each client under{' '}
-        <Link to="/app/settings/accounts" className="underline">Pages</Link>.
+        <Link to="/app/clients" className="underline">Clients</Link>.
       </p>
 
       {needsMetaReconnect && (
@@ -144,7 +144,7 @@ export function MetaConnectionPanel() {
       {connected === 'meta' && (
         <div className="rounded-hyve-md bg-moss-pale p-4 text-sm text-status-published">
           Meta connected. Assign pages to clients in{' '}
-          <Link to="/app/settings/accounts" className="underline">Pages</Link>.
+          <Link to="/app/clients" className="underline">Clients</Link>.
           <button type="button" className="ml-2 underline" onClick={clearParams}>Dismiss</button>
         </div>
       )}

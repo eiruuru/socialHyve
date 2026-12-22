@@ -134,7 +134,7 @@ export default function HomePage() {
           title="Start with your first client"
           subtitle={membership.isManager ? 'Ask your admin to add you to a client, then their posts show up here.' : 'Add a client, link their Facebook and Instagram, then plan the first post.'}
           actions={membership.isManager ? null : (
-            <Button asChild><Link to="/app/settings/account?tab=clients"><Plus className="h-4 w-4" aria-hidden /> Add a client</Link></Button>
+            <Button asChild><Link to="/app/clients"><Plus className="h-4 w-4" aria-hidden /> Add a client</Link></Button>
           )}
         />
       </AppPage>

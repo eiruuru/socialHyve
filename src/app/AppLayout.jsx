@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LogOut, Plus, Settings } from 'lucide-react';
+import { LogOut, Plus, Settings, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { clearModalLocks } from '@/lib/clearModalLocks';
 import { useAuth } from '@/lib/AuthContext';
@@ -61,7 +61,7 @@ function Rail({ nav, homeTo }) {
   );
 }
 
-function AccountMenu({ name, email, role, workspaceName, onSignOut }) {
+function AccountMenu({ name, email, role, workspaceName, isTeam, onSignOut }) {
   return (
     <Menu
       align="right"
@@ -82,6 +82,11 @@ function AccountMenu({ name, email, role, workspaceName, onSignOut }) {
             </p>
           </div>
           <div className="pt-1.5">
+            {isTeam ? (
+              <Link to="/app/people" onClick={close} className={cn(menuItemClass, 'md:hidden')}>
+                <Users className="h-4 w-4" aria-hidden /> People
+              </Link>
+            ) : null}
             <Link to="/app/settings/account" onClick={close} className={menuItemClass}>
               <Settings className="h-4 w-4" aria-hidden /> Settings
             </Link>
@@ -117,7 +122,7 @@ export function AppLayout() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const nav = buildRailNav(membership, clientCtx);
+  const nav = buildRailNav(membership);
   const showSwitcher = !membership.isClientOnly || clientCtx.clients.length > 1;
   const showCreate = canCreatePosts(membership, clientCtx);
   const composing = /^\/app\/posts\/(new|[^/]+\/edit)/.test(location.pathname);
@@ -152,6 +157,7 @@ export function AppLayout() {
                 email={user?.email}
                 role={membership.roleLabel ? formatRoleLabel(membership.roleLabel) : ''}
                 workspaceName={workspace?.name}
+                isTeam={membership.isOrgTeam}
                 onSignOut={logout}
               />
             </div>

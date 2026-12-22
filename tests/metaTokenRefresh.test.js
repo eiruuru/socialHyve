@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideUserTokenAction } from '../src/lib/metaTokenRefresh.js';
+import { decideUserTokenAction, renewalReminderDays } from '../src/lib/metaTokenRefresh.js';
 
 const NOW = Date.parse('2026-09-15T00:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -74,4 +74,32 @@ test('a token younger than a day is not exchanged', () => {
     now: NOW,
   });
   assert.deepEqual(decision, { action: 'keep', reason: 'too_young' });
+});
+
+test('expired data access asks for a new login even while the token is valid', () => {
+  const decision = decideUserTokenAction({
+    isValid: true,
+    expiresAt: secondsFrom(NOW + 50 * DAY),
+    dataAccessExpiresAt: secondsFrom(NOW - DAY),
+    issuedAt: secondsFrom(NOW - 5 * DAY),
+    refreshedAt: new Date(NOW - DAY).toISOString(),
+    now: NOW,
+  });
+  assert.deepEqual(decision, { action: 'reconnect', reason: 'data_access_expired' });
+});
+
+test('renewal reminders go out once at 14, 7, 3 and 1 days', () => {
+  const expiresMs = NOW + 20 * DAY + DAY / 2;
+  const sent = [];
+  for (let day = 0; day <= 21; day += 1) {
+    const now = NOW + day * DAY;
+    const left = renewalReminderDays({
+      dataAccessExpiresAt: secondsFrom(expiresMs),
+      lastCheckedAt: new Date(now - DAY).toISOString(),
+      now,
+    });
+    if (left != null) sent.push(left);
+  }
+  assert.deepEqual(sent, [14, 7, 3, 1]);
+  assert.equal(renewalReminderDays({ dataAccessExpiresAt: null, now: NOW }), null);
 });

@@ -1,5 +1,6 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
-import { getServiceClient, requireUser } from '../_shared/supabase.ts';
+import { errorResponse, requireClientTeam } from '../_shared/access.ts';
+import { getServiceClient } from '../_shared/supabase.ts';
 import {
   getPageToken,
   loadClientAssignedAccounts,
@@ -33,10 +34,9 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    await requireUser(req);
-
     const clientId = body.clientId as string | undefined;
     if (!clientId) return jsonResponse({ error: 'clientId required' }, 400);
+    await requireClientTeam(req, clientId);
 
     const service = getServiceClient();
     const accounts = await loadClientAssignedAccounts(service, clientId);
@@ -90,6 +90,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ synced: total, errors });
   } catch (err) {
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return errorResponse(err);
   }
 });

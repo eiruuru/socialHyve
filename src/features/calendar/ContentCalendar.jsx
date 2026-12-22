@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useClient } from '@/lib/clientContext';
-import { reschedulePostToDay, syncPublishJob, updatePost } from '@/lib/posts';
+import { movePost, reschedulePostToDay } from '@/lib/posts';
 import { isPastCalendarDay, isScheduleInPast, zonedLocalToUtc } from '@/lib/scheduleTime';
 import { showToast } from '@/lib/toast';
 import { isPostDraggable } from './CalendarPostCard';
@@ -158,13 +158,7 @@ export function ContentCalendar({ posts = [], readOnly = false }) {
     }
     setRescheduling(true);
     try {
-      await updatePost(reschedulePost.id, {
-        scheduled_at: scheduledUtc,
-        schedule_timezone: scheduleTimezone,
-      });
-      if (reschedulePost.status === 'scheduled') {
-        await syncPublishJob(reschedulePost.id, scheduledUtc);
-      }
+      await movePost(reschedulePost, scheduledUtc, scheduleTimezone);
       await queryClient.invalidateQueries({ queryKey: ['posts', activeClient?.id] });
       setRescheduleOpen(false);
       setReschedulePost(null);

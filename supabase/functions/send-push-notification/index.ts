@@ -1,4 +1,5 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
+import { errorResponse, isServiceCall } from '../_shared/access.ts';
 import { getServiceClient, requireUser } from '../_shared/supabase.ts';
 
 const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY') || '';
@@ -35,6 +36,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
 
     if (body.action === 'send') {
+      // Only our own functions may push to somebody's phone.
+      if (!isServiceCall(req)) return jsonResponse({ error: 'Unauthorized' }, 401);
       const userId = body.userId as string;
       const title = body.title as string;
       const message = body.body as string;
@@ -84,8 +87,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ error: 'Invalid action' }, 400);
   } catch (err) {
-    const message = (err as Error).message;
-    const status = message === 'Unauthorized' || message === 'Missing authorization' ? 401 : 500;
-    return jsonResponse({ error: message }, status);
+    return errorResponse(err);
   }
 });

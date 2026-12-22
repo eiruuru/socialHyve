@@ -1,12 +1,25 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
+import { errorResponse, HttpError, userCan } from '../_shared/access.ts';
+import { getServiceClient, requireUser } from '../_shared/supabase.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || '';
 const INVITE_FROM_EMAIL = Deno.env.get('INVITE_FROM_EMAIL') || 'onboarding@resend.dev';
 const APP_URL = Deno.env.get('APP_URL') || 'http://localhost:5173';
 
+const ALLOWED_ORIGINS = [APP_URL, 'https://socialhyve.app', 'https://www.socialhyve.app'];
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function inviteLink(type: string, token: string, appOrigin?: string) {
   const param = type === 'organization' ? 'invite' : 'clientInvite';
-  const base = (appOrigin || APP_URL).replace(/\/$/, '');
+  // Only link to our own site, whatever address the request names.
+  const base = (appOrigin && ALLOWED_ORIGINS.includes(appOrigin) ? appOrigin : APP_URL).replace(/\/$/, '');
   return `${base}/app/login?${param}=${token}`;
 }
 
@@ -43,26 +56,63 @@ function buildHtml({
   `;
 }
 
+/** The invite itself says who gets the email, never the request. */
+async function loadInvite(type: string, token: string) {
+  const service = getServiceClient();
+  const isOrg = type === 'organization';
+  const { data, error } = await service
+    .from(isOrg ? 'organization_invites' : 'client_invites')
+    .select(isOrg ? 'email, role, organization_id, organizations(name)' : 'email, role, client_id, clients(name)')
+    .eq('token', token)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as unknown as Record<string, unknown>;
+  const target = (isOrg ? row.organizations : row.clients) as { name?: string } | null;
+  return {
+    email: String(row.email),
+    role: String(row.role || ''),
+    targetId: String(isOrg ? row.organization_id : row.client_id),
+    targetName: target?.name || '',
+  };
+}
+
 Deno.serve(async (req) => {
   const opt = handleOptions(req);
   if (opt) return opt;
 
-  if (!RESEND_API_KEY) {
-    return jsonResponse({ skipped: true, reason: 'Email not configured' });
-  }
-
   try {
-    const body = await req.json().catch(() => ({}));
-    const { type, token, email, inviterName, targetName, role, appOrigin } = body;
-
-    if (!type || !token || !email) {
-      return jsonResponse({ error: 'type, token, and email required' }, 400);
+    const { supabase, user } = await requireUser(req);
+    if (!RESEND_API_KEY) {
+      return jsonResponse({ skipped: true, reason: 'Email not configured' });
     }
+
+    const body = await req.json().catch(() => ({}));
+    const { type, token, appOrigin } = body;
+    if (!['organization', 'client'].includes(type) || !token) {
+      return jsonResponse({ error: 'type and token required' }, 400);
+    }
+
+    const invite = await loadInvite(type, String(token));
+    const allowed = invite && await userCan(
+      supabase,
+      type === 'organization' ? 'user_can_manage_team' : 'user_can_manage_client_invites',
+      type === 'organization' ? { org_id: invite.targetId } : { cid: invite.targetId },
+    );
+    if (!invite || !allowed) throw new HttpError(404, 'Invite not found.');
+    const { email, targetName, role } = invite;
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle();
+    const inviterName = profile?.full_name || user.email;
 
     const link = inviteLink(type, token, appOrigin as string | undefined);
     const html = buildHtml({
-      inviterName: inviterName || 'Someone',
-      targetName: targetName || 'socialHyve',
+      inviterName: escapeHtml(inviterName || 'Someone'),
+      targetName: escapeHtml(targetName || 'socialHyve'),
       role: type === 'client' ? formatClientRole(role || 'creatives_qa') : (role || 'member'),
       link,
       type,
@@ -89,6 +139,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ ok: true });
   } catch (err) {
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return errorResponse(err);
   }
 });

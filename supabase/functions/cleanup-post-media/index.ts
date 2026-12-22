@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   if (opt) return opt;
 
   try {
-    if (!verifyCronSecret(req)) {
+    if (!await verifyCronSecret(req)) {
       return jsonResponse({ error: 'Unauthorized' }, 401);
     }
     const body = await req.json().catch(() => ({}));
@@ -227,7 +227,7 @@ async function getPlatformToken(
       .eq('client_id', post.client_id);
 
     const matches = (rows || [])
-      .map((row) => row.social_accounts as Record<string, unknown> | null)
+      .map((row) => row.social_accounts as unknown as Record<string, unknown> | null)
       .filter((account): account is Record<string, unknown> =>
         !!account && account.platform === platform
       );

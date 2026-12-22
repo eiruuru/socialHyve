@@ -132,8 +132,6 @@ Deno.serve(async (req) => {
     if (sessionErr || !sessionRow) throw sessionErr || new Error('Failed to save Meta session');
 
     const metaSessionId = sessionRow.id as string;
-    const importedFbIds = new Set<string>();
-    const importedIgIds = new Set<string>();
 
     for (const page of pages) {
       const pagePictureUrl = page.picture?.data?.url || null;
@@ -163,57 +161,51 @@ Deno.serve(async (req) => {
       }, { onConflict: 'workspace_id,platform,external_id' });
       if (fbErr) throw fbErr;
 
-      importedFbIds.add(page.id);
-
       const igAccount = page.instagram_business_account;
       if (igAccount?.id) {
         const igRes = await fetch(
           `${META_GRAPH}/${igAccount.id}?fields=id,username,profile_picture_url&access_token=${pageToken}`,
         );
-        const igData = await igRes.json();
+        // The page's own link is enough to publish, so a failed profile
+        // lookup must not store an account without an id.
+        const igData = await igRes.json().catch(() => ({}));
+        const igUserId = String(igAccount.id);
 
         const igTokenFields = await encryptAccountTokenFields({
           access_token: pageToken,
           page_access_token: pageToken,
         });
 
+        const profile = igData.error || !igData.username ? {} : {
+          name: igData.username,
+          username: igData.username,
+          profile_picture_url: igData.profile_picture_url || null,
+        };
+        const { data: knownIg } = await service.from('social_accounts')
+          .select('id')
+          .eq('workspace_id', workspaceId)
+          .eq('platform', 'instagram')
+          .eq('external_id', igUserId)
+          .maybeSingle();
+
         const { error: igErr } = await service.from('social_accounts').upsert({
           workspace_id: workspaceId,
           meta_session_id: metaSessionId,
           platform: 'instagram',
-          external_id: igData.id,
-          name: igData.username || `IG ${igData.id}`,
-          username: igData.username || null,
-          profile_picture_url: igData.profile_picture_url || null,
+          external_id: igUserId,
+          ...(knownIg ? {} : { name: `Instagram ${igUserId}` }),
+          ...profile,
           ...igTokenFields,
           page_id: page.id,
-          ig_user_id: igData.id,
+          ig_user_id: igUserId,
           token_expires_at: tokenExpiresAt,
         }, { onConflict: 'workspace_id,platform,external_id' });
         if (igErr) throw igErr;
-
-        importedIgIds.add(String(igData.id));
       }
     }
 
-    const { data: sessionAccounts } = await service
-      .from('social_accounts')
-      .select('id, platform, external_id')
-      .eq('meta_session_id', metaSessionId);
-
-    const staleAccountIds = (sessionAccounts || [])
-      .filter((row) =>
-        (row.platform === 'facebook' && !importedFbIds.has(String(row.external_id)))
-        || (row.platform === 'instagram' && !importedIgIds.has(String(row.external_id)))
-      )
-      .map((row) => row.id);
-
-    if (staleAccountIds.length) {
-      await service.from('client_social_account_assignments').delete().in('social_account_id', staleAccountIds);
-      await service.from('posts').update({ facebook_account_id: null }).in('facebook_account_id', staleAccountIds);
-      await service.from('posts').update({ instagram_account_id: null }).in('instagram_account_id', staleAccountIds);
-      await service.from('social_accounts').delete().in('id', staleAccountIds);
-    }
+    // Pages left out of this login are kept, with their client links and posts.
+    // They keep their old token and are only removed when someone disconnects.
 
     try {
       await releaseHeldPublishJobs(service, workspaceId);

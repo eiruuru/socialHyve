@@ -1,5 +1,6 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
 import { readToken } from '../_shared/accountTokens.ts';
+import { errorResponse, requireSocialAccountAccess } from '../_shared/access.ts';
 import { getServiceClient, META_GRAPH, requireUser } from '../_shared/supabase.ts';
 
 function normalizeUsername(value: string): string {
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
 
     if (!instagramAccountId) return jsonResponse({ error: 'instagramAccountId required' }, 400);
 
-    const usernames = [...new Set(
+    const usernames = [...new Set<string>(
       rawUsernames.map((value: unknown) => normalizeUsername(String(value || ''))).filter(Boolean),
     )];
 
@@ -58,6 +59,7 @@ Deno.serve(async (req) => {
 
     const service = getServiceClient();
     const account = await loadInstagramAccount(service, instagramAccountId);
+    await requireSocialAccountAccess(req, account);
     const igUserId = String(account.ig_user_id || account.external_id || '');
     const token = await readToken((account.page_access_token || account.access_token) as string);
     if (!igUserId || !token) throw new Error('Missing Meta credentials');
@@ -73,6 +75,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ resolved, failed });
   } catch (err) {
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return errorResponse(err);
   }
 });

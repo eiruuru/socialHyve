@@ -15,10 +15,10 @@ import {
   removePostMedia,
   deleteStorageObject,
   deleteStorageObjects,
-  clearPublishJob,
+  publishPostNow,
   listSocialAccounts,
 } from '@/lib/posts';
-import { invokeFunction } from '@/lib/supabaseFunctions';
+import { platformsWithPastTime } from '@/lib/publishQueue';
 import { useClient } from '@/lib/clientContext';
 import { useMembership } from '@/lib/membershipContext';
 import { hasCreativesQaAccess } from '@/lib/clientRoles';
@@ -306,6 +306,13 @@ export function PostComposer({ editPostId = null }) {
     scheduled_at: scheduledAtUtc,
   });
 
+  const pastPlatforms = platformsWithPastTime(buildPayload());
+  const showPastPlatformToast = () => showToast({
+    title: `The ${pastPlatforms[0] === 'facebook' ? 'Facebook' : 'Instagram'} time has passed`,
+    description: 'Pick a later time in Fine tune, or clear it to use the main schedule.',
+    variant: 'error',
+  });
+
   const syncMedia = async (postId, { onUploadProgress } = {}) => {
     const relocatedMedia = [];
     for (const item of media) {
@@ -462,6 +469,10 @@ export function PostComposer({ editPostId = null }) {
         });
         return;
       }
+      if (existingPost?.status === 'scheduled' && pastPlatforms.length) {
+        showPastPlatformToast();
+        return;
+      }
       const { id, created } = await ensureDraft();
       if (isEditMode) {
         await logPostActivity(id, 'updated', 'Post content updated');
@@ -497,6 +508,10 @@ export function PostComposer({ editPostId = null }) {
       const minSchedule = new Date(Date.now() + 10 * 60 * 1000);
       if (scheduleDate < minSchedule) {
         showToast({ title: 'Schedule too soon', description: 'Pick a time at least 10 minutes from now.', variant: 'error' });
+        return;
+      }
+      if (pastPlatforms.length) {
+        showPastPlatformToast();
         return;
       }
       const { id } = await ensureDraft();
@@ -561,27 +576,22 @@ export function PostComposer({ editPostId = null }) {
         indeterminate: false,
       });
 
-      const nowIso = new Date().toISOString();
-      await updatePost(id, {
-        ...buildPayload('scheduled'),
-        scheduled_at: nowIso,
-      });
-      await clearPublishJob(id);
-
       setPublishProgress({
         label: getPublishPlatformLabel(publishFacebook, publishInstagram),
         value: 75,
         indeterminate: true,
       });
 
-      await invokeFunction('publishPost', { postId: id });
+      const result = await publishPostNow(id);
+      await queryClient.invalidateQueries({ queryKey: ['posts'] });
+      await queryClient.invalidateQueries({ queryKey: ['post', id] });
 
       setPublishProgress({
-        label: 'Published!',
+        label: result.title,
         value: 100,
         indeterminate: false,
       });
-      showToast({ title: 'Post published', variant: 'success' });
+      showToast({ title: result.title, description: result.description, variant: 'success' });
       await new Promise((resolve) => { setTimeout(resolve, 400); });
       navigate(buildPostDetailPath(id));
     } catch (err) {

@@ -1,5 +1,6 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
-import { getServiceClient, META_GRAPH, requireUser } from '../_shared/supabase.ts';
+import { errorResponse, requireClientAccess } from '../_shared/access.ts';
+import { getServiceClient, META_GRAPH } from '../_shared/supabase.ts';
 import { readToken } from '../_shared/accountTokens.ts';
 import { pickPrimaryAccount } from '../_shared/socialAccounts.ts';
 
@@ -25,7 +26,7 @@ async function loadClientAssignedAccounts(
   if (error) throw error;
 
   return (rows || []).map((row) => ({
-    ...(row.social_accounts as Record<string, unknown>),
+    ...(row.social_accounts as unknown as Record<string, unknown> & { id: string; platform: string }),
     is_primary: row.is_primary,
   }));
 }
@@ -36,10 +37,9 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    await requireUser(req);
-
     const clientId = body.clientId as string | undefined;
     if (!clientId) return jsonResponse({ error: 'clientId required' }, 400);
+    await requireClientAccess(req, clientId);
 
     const service = getServiceClient();
     const accounts = await loadClientAssignedAccounts(service, clientId);
@@ -91,6 +91,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ media });
   } catch (err) {
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return errorResponse(err);
   }
 });

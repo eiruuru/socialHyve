@@ -212,7 +212,7 @@ export async function sha256Base64Url(input: string): Promise<string> {
     .replace(/=+$/, '');
 }
 
-const META_GRAPH = 'https://graph.facebook.com/v21.0';
+const META_GRAPH = 'https://graph.facebook.com/v25.0';
 const CANVA_API = 'https://api.canva.com/rest/v1';
 
 export { META_GRAPH, CANVA_API };

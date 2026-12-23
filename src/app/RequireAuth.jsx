@@ -5,6 +5,8 @@ import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { InviteAcceptanceGate } from './InviteAcceptanceGate';
 import { WelcomePasswordChangeDialog } from '@/components/auth/WelcomePasswordChangeDialog';
 import { getProfileMustChangePassword } from '@/lib/admin';
+import { readStart, writeStart } from '@/lib/startCache';
+import { warmUpPages } from './pages';
 
 export function RequireAuth() {
   const { isAuthenticated, isLoadingAuth, needsNewPassword, user } = useAuth();
@@ -18,11 +20,18 @@ export function RequireAuth() {
       return;
     }
 
+    // Whoever had a good password last time goes straight in while this is checked again.
+    if (readStart('password-ok', user?.id)) setPasswordCheckDone(true);
     getProfileMustChangePassword()
-      .then(setMustChangePassword)
+      .then((mustChange) => {
+        setMustChangePassword(mustChange);
+        writeStart('password-ok', user?.id, !mustChange);
+      })
       .catch(() => setMustChangePassword(false))
       .finally(() => setPasswordCheckDone(true));
   }, [isAuthenticated, isLoadingAuth, user?.id]);
+
+  useEffect(() => (isAuthenticated ? warmUpPages() : undefined), [isAuthenticated]);
 
   if (isLoadingAuth || (isAuthenticated && !passwordCheckDone)) {
     return (

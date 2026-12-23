@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
@@ -34,6 +34,15 @@ function backTarget(params) {
   return { to: '/app/home', label: 'Home' };
 }
 
+/** The post as a list already loaded it, so it opens at once while a fresh copy comes in. */
+function findLoadedPost(queryClient, id) {
+  for (const [, posts] of queryClient.getQueriesData({ queryKey: ['posts'] })) {
+    const post = Array.isArray(posts) ? posts.find((item) => item.id === id) : null;
+    if (post) return post;
+  }
+  return undefined;
+}
+
 export default function PostDetailPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -44,8 +53,9 @@ export default function PostDetailPage() {
   const actions = usePostActions();
   const postNav = usePostNavigation(id);
   const isTeam = !membership.isClientOnly;
+  const queryClient = useQueryClient();
 
-  const { data: post, isLoading } = useQuery({ queryKey: ['post', id], queryFn: () => getPost(id) });
+  const { data: post, isLoading } = useQuery({ queryKey: ['post', id], queryFn: () => getPost(id), placeholderData: () => findLoadedPost(queryClient, id) });
   const { data: activity = [] } = useQuery({
     queryKey: ['post-activity', id],
     queryFn: () => listPostActivity(id, { clientView: !isTeam }),

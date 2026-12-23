@@ -107,9 +107,12 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const membership = useMembership();
-  const { clients, setActiveClient, loading: clientsLoading } = useClient();
+  const { clients, activeClient, showAll, setActiveClient, loading: clientsLoading } = useClient();
   const actions = usePostActions();
-  const { data: posts = [], isLoading } = useAllPosts();
+  const { data: allPosts = [], isLoading } = useAllPosts();
+  // The header decides: everything, or one client. The list of clients always shows all of them.
+  const only = clients.length > 1 && !showAll ? activeClient : null;
+  const posts = useMemo(() => (only ? allPosts.filter((post) => post.client_id === only.id) : allPosts), [allPosts, only]);
   const { data: profile } = useQuery({ queryKey: ['profile', user?.id], queryFn: getProfile, enabled: !!user?.id, staleTime: 60_000 });
 
   const isClient = membership.isClientOnly;
@@ -124,6 +127,7 @@ export default function HomePage() {
     return hasCreativesQaAccess(membership) ? items.filter((item) => item.stage === 'review') : [];
   }, [posts, isClient, membership]);
   const upcoming = useMemo(() => upcomingPosts(posts), [posts]);
+  const nextPosts = useMemo(() => upcomingPosts(allPosts), [allPosts]);
   const weekEnd = Date.now() + 7 * 24 * 60 * 60 * 1000;
   const problem = connectionProblem(sessions);
 
@@ -157,7 +161,7 @@ export default function HomePage() {
         })}
         actions={(
           <Button variant="outline-light" asChild>
-            <Link to="/app/calendar?scope=all">Open the calendar <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            <Link to="/app/calendar">Open the calendar <ArrowRight className="h-4 w-4" aria-hidden /></Link>
           </Button>
         )}
       >
@@ -174,7 +178,7 @@ export default function HomePage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         {isClient && !hasCreativesQaAccess(membership) ? null : <section>
-          <h2 className="mb-3 font-display text-xl font-semibold">Waiting on you</h2>
+          <h2 className="mb-3 font-display text-xl font-semibold">{only ? `Waiting on you for ${only.name}` : 'Waiting on you'}</h2>
           {isLoading ? <div className="h-40 rounded-[20px] bg-neutral-100" /> : (
             <NeedsYou items={waiting} clientNames={clientNames} canApprove={canApprovePosts(membership)} actions={actions} />
           )}
@@ -187,7 +191,7 @@ export default function HomePage() {
                 key={client.id}
                 client={client}
                 pages={pagesLoaded ? pages.filter((page) => page.client_social_account_assignments.some((row) => row.client_id === client.id)) : [{ platform: 'facebook' }]}
-                next={upcoming.find((post) => post.client_id === client.id)}
+                next={nextPosts.find((post) => post.client_id === client.id)}
                 onOpen={() => openClient(client)}
               />
             ))}

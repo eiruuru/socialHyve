@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { clearStart } from './startCache';
 import { invalidateWorkspaceCache } from './workspace';
 
 const AuthContext = createContext(null);
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     invalidateWorkspaceCache();
+    clearStart();
     await supabase.auth.signOut();
   };
 

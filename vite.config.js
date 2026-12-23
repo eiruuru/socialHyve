@@ -22,6 +22,17 @@ export default defineConfig(({ mode }) => {
     define: metaAppId
       ? { 'import.meta.env.VITE_META_APP_ID': JSON.stringify(metaAppId) }
       : undefined,
+    build: {
+      rollupOptions: {
+        output: {
+          // Libraries rarely change, so browsers keep them between releases.
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query'],
+            supabase: ['@supabase/supabase-js'],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       {

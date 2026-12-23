@@ -1,6 +1,5 @@
 import { addMonths, addWeeks, endOfWeek, format, isValid, parse, startOfWeek } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight, PenLine, Plus, Upload } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
@@ -13,9 +12,7 @@ import { canSchedulePosts } from '@/lib/clientRoles';
 import { DEVICE_TIERS, useDeviceTier } from '@/lib/deviceTier';
 import { useMembership } from '@/lib/membershipContext';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
-import { listPosts } from '@/lib/posts';
-import { useAllPosts } from '@/lib/useAllPosts';
-import { useLivePosts } from '@/lib/useLivePosts';
+import { useShownPosts } from '@/lib/useShownPosts';
 
 const VIEWS = [
   { id: 'month', label: 'Month' },
@@ -62,27 +59,16 @@ function AddMenu() {
 export default function CalendarPage() {
   useDocumentMeta({ title: 'Content calendar', description: PAGE_DESCRIPTIONS.calendar });
   const isPhone = useDeviceTier() === DEVICE_TIERS.MOBILE;
-  const { activeClient, clients, loading: clientsLoading } = useClient();
+  const { activeClient, clients, showAll, setActiveClient, showAllClients, loading: clientsLoading } = useClient();
   const membership = useMembership();
   const [params, setParams] = useSearchParams();
 
   const readOnly = !canSchedulePosts(membership);
   const canCreate = membership.isOrgTeam && !membership.isClientOnly;
-  const clientId = activeClient?.id ?? membership.clientMemberships?.[0]?.clientId;
   const canSeeAll = clients.length > 1;
-  const showAll = canSeeAll && params.get('scope') === 'all';
+  const { posts, isLoading, clientId } = useShownPosts();
   const view = VIEWS.some((item) => item.id === params.get('view')) ? params.get('view') : isPhone ? 'list' : 'month';
   const date = parseDate(params);
-
-  const clientPosts = useQuery({
-    queryKey: ['posts', clientId],
-    queryFn: () => listPosts({ clientId }),
-    enabled: !!clientId && !showAll,
-    refetchInterval: 30000,
-  });
-  const allPosts = useAllPosts({ enabled: showAll });
-  const { data: posts = [], isLoading } = showAll ? allPosts : clientPosts;
-  useLivePosts(clientId, { enabled: !!clientId, showStatusToasts: true });
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -127,7 +113,7 @@ export default function CalendarPage() {
               label="Which clients"
               tabs={[{ id: 'one', label: activeClient?.name || 'This client' }, { id: 'all', label: 'All clients' }]}
               value={showAll ? 'all' : 'one'}
-              onChange={(id) => update({ scope: id === 'all' ? 'all' : null })}
+              onChange={(id) => (id === 'all' ? showAllClients() : setActiveClient(activeClient))}
             />
           ) : null}
         </div>

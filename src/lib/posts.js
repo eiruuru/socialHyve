@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { currentUser } from './session';
 import { filterClientActivity } from '@/features/posts/postActivityUtils';
 import { buildPostEntityLabel, logWorkspaceEvent } from '@/lib/workspaceEvents';
 import { stampWorkspaceId, getCurrentWorkspaceId } from './workspace';
@@ -485,7 +486,7 @@ export async function listPostComments(postId, { teamView = true } = {}) {
 }
 
 export async function addPostComment(postId, body, visibility = 'internal') {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) throw new Error('Not authenticated');
 
   const { data, error } = await supabase
@@ -499,7 +500,7 @@ export async function addPostComment(postId, body, visibility = 'internal') {
 }
 
 export async function logPostActivity(postId, action, detail) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   await supabase.from('post_activity').insert({
     post_id: postId,
     user_id: user?.id,

@@ -10,12 +10,15 @@ import { ToClientPage } from '@/app/ToClientPage';
 import { RequirePlatformAdmin } from '@/app/RequirePlatformAdmin';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { lazyWithRetry } from '@/app/lazyWithRetry';
+import {
+  AccountSettingsPage, CalendarPage, ClientPage, ClientsPage, HomePage, PeoplePage, PostComposerPage, PostPageSwitch, QueuePage, ResultsPage,
+} from '@/app/pages';
+import { PageLoading } from '@/components/shell/PageLoading';
 
 const LandingPage = lazyWithRetry(() => import('@/pages/LandingPage'));
 const FaqPage = lazyWithRetry(() => import('@/pages/FaqPage'));
 const ReviewLinkPage = lazyWithRetry(() => import('@/pages/ReviewLinkPage'));
 const ReportPage = lazyWithRetry(() => import('@/pages/ReportPage'));
-const ResultsPage = lazyWithRetry(() => import('@/pages/ResultsPage'));
 const ShortLinkRedirectPage = lazyWithRetry(() => import('@/pages/ShortLinkRedirectPage'));
 const WaitlistPage = lazyWithRetry(() => import('@/pages/WaitlistPage'));
 const PricingPage = lazyWithRetry(() => import('@/pages/PricingPage'));
@@ -23,19 +26,10 @@ const PrivacyPage = lazyWithRetry(() => import('@/pages/PrivacyPage'));
 const TermsPage = lazyWithRetry(() => import('@/pages/TermsPage'));
 const AcceptableUsePage = lazyWithRetry(() => import('@/pages/AcceptableUsePage'));
 const LoginPage = lazyWithRetry(() => import('@/pages/LoginPage'));
-const HomePage = lazyWithRetry(() => import('@/pages/HomePage'));
 const DemoStart = lazyWithRetry(() => import('@/demo/DemoStart'));
-const CalendarPage = lazyWithRetry(() => import('@/pages/CalendarPage'));
-const QueuePage = lazyWithRetry(() => import('@/pages/QueuePage'));
-const PostComposerPage = lazyWithRetry(() => import('@/pages/PostComposerPage'));
 const PostImportPage = lazyWithRetry(() => import('@/pages/PostImportPage'));
-const PostPageSwitch = lazyWithRetry(() => import('@/app/PostPageSwitch').then((m) => ({ default: m.PostPageSwitch })));
 const InteractionsPage = lazyWithRetry(() => import('@/pages/InteractionsPage'));
 const MetaConnectionPage = lazyWithRetry(() => import('@/pages/MetaConnectionPage'));
-const AccountSettingsPage = lazyWithRetry(() => import('@/pages/AccountSettingsPage'));
-const ClientsPage = lazyWithRetry(() => import('@/pages/ClientsPage'));
-const ClientPage = lazyWithRetry(() => import('@/pages/ClientPage'));
-const PeoplePage = lazyWithRetry(() => import('@/pages/PeoplePage'));
 const HelpPage = lazyWithRetry(() => import('@/pages/HelpPage'));
 const AdminLayout = lazyWithRetry(() => import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 const AdminDashboardPage = lazyWithRetry(() => import('@/pages/admin/AdminDashboardPage'));
@@ -47,9 +41,9 @@ const AdminUserDetailPage = lazyWithRetry(() => import('@/pages/admin/AdminUserD
 const AdminClientMembersPage = lazyWithRetry(() => import('@/pages/admin/AdminClientMembersPage'));
 const AdminUserPreviewRedirect = lazyWithRetry(() => import('@/pages/admin/AdminUserPreviewRedirect'));
 
-function Lazy({ children }) {
+function Lazy({ children, fallback = <PageLoading /> }) {
   return (
-    <Suspense fallback={<EmptyHiveState title="Loading…" compact />}>
+    <Suspense fallback={fallback}>
       {children}
     </Suspense>
   );
@@ -62,6 +56,14 @@ function Guarded({ children }) {
 function lazyElement(Component) {
   return (
     <Lazy>
+      <Component />
+    </Lazy>
+  );
+}
+
+function publicElement(Component) {
+  return (
+    <Lazy fallback={<EmptyHiveState title="Loading…" compact />}>
       <Component />
     </Lazy>
   );
@@ -88,22 +90,22 @@ function teamElement(Component) {
 }
 
 export const router = createBrowserRouter([
-  { path: '/', element: lazyElement(LandingPage) },
-  { path: '/faq', element: lazyElement(FaqPage) },
-  { path: '/waitlist', element: lazyElement(WaitlistPage) },
-  { path: '/pricing', element: lazyElement(PricingPage) },
-  { path: '/privacy', element: lazyElement(PrivacyPage) },
-  { path: '/terms', element: lazyElement(TermsPage) },
-  { path: '/acceptable-use', element: lazyElement(AcceptableUsePage) },
-  { path: '/demo', element: lazyElement(DemoStart) },
+  { path: '/', element: publicElement(LandingPage) },
+  { path: '/faq', element: publicElement(FaqPage) },
+  { path: '/waitlist', element: publicElement(WaitlistPage) },
+  { path: '/pricing', element: publicElement(PricingPage) },
+  { path: '/privacy', element: publicElement(PrivacyPage) },
+  { path: '/terms', element: publicElement(TermsPage) },
+  { path: '/acceptable-use', element: publicElement(AcceptableUsePage) },
+  { path: '/demo', element: publicElement(DemoStart) },
   { path: '/login', element: <LoginRedirect /> },
-  { path: '/review/:token', element: lazyElement(ReviewLinkPage) },
-  { path: '/report/:token', element: lazyElement(ReportPage) },
-  { path: '/s/:slug', element: lazyElement(ShortLinkRedirectPage) },
+  { path: '/review/:token', element: publicElement(ReviewLinkPage) },
+  { path: '/report/:token', element: publicElement(ReportPage) },
+  { path: '/s/:slug', element: publicElement(ShortLinkRedirectPage) },
   {
     path: '/app',
     children: [
-      { path: 'login', element: lazyElement(LoginPage) },
+      { path: 'login', element: publicElement(LoginPage) },
       {
         element: <RequireAuth />,
         children: [

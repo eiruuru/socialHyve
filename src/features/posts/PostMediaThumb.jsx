@@ -110,6 +110,8 @@ export function PostMediaThumb({
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       className={className}
       onError={handleError}
       onLoad={onLoad}

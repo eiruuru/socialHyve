@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { currentUser } from '@/lib/session';
 import { DEFAULT_IN_APP_PREFS } from './notificationTypes';
 
 export async function listPersistedNotifications(limit = 50) {
@@ -20,7 +21,7 @@ export async function markNotificationRead(id) {
 }
 
 export async function markAllNotificationsRead() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return;
   const { error } = await supabase
     .from('user_notifications')
@@ -30,7 +31,7 @@ export async function markAllNotificationsRead() {
 }
 
 export async function clearAllPersistedNotifications() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return;
   const { error } = await supabase
     .from('user_notifications')
@@ -40,7 +41,7 @@ export async function clearAllPersistedNotifications() {
 }
 
 export async function markDerivedRead(notificationKey) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return;
   const { error } = await supabase
     .from('user_notification_reads')
@@ -53,7 +54,7 @@ export async function markDerivedRead(notificationKey) {
 }
 
 export async function markAllDerivedRead(keys) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user || !keys.length) return;
   const rows = keys.map((notification_key) => ({
     user_id: user.id,

@@ -1,14 +1,20 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { useAuth } from './AuthContext';
 import { listClients, getOrganization } from './organization';
 import { supabase } from './supabase';
+import { currentUser } from './session';
+import { readStart, writeStart } from './startCache';
 
 const STORAGE_KEY = 'socialhyve_active_client';
+const VIEW_KEY = 'socialhyve_client_view';
+
+const savedOrFirst = (list) => list.find((client) => client.id === localStorage.getItem(STORAGE_KEY)) || list[0] || null;
 
 async function loadAccessibleClients() {
   const clientList = await listClients();
   if (clientList.length) return clientList;
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return [];
 
   const { data, error } = await supabase
@@ -26,27 +32,27 @@ async function loadAccessibleClients() {
 const ClientContext = createContext(null);
 
 export function ClientProvider({ children }) {
+  const userId = useAuth().user?.id;
   const [organization, setOrganization] = useState(null);
-  const [clients, setClients] = useState([]);
-  const [activeClient, setActiveClientState] = useState(null);
-  const [clientChosenAt, setClientChosenAt] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [clients, setClients] = useState(() => readStart('clients', userId) || []);
+  const [activeClient, setActiveClientState] = useState(() => savedOrFirst(clients));
+  const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) || 'all');
+  const [loading, setLoading] = useState(!clients.length);
 
   const refresh = useCallback(async () => {
     const [org, clientList] = await Promise.all([getOrganization(), loadAccessibleClients()]);
     setOrganization(org);
     setClients(clientList);
+    writeStart('clients', userId, clientList);
 
-    const savedId = localStorage.getItem(STORAGE_KEY);
-    const saved = clientList.find((c) => c.id === savedId);
-    const next = saved || clientList[0] || null;
+    const next = savedOrFirst(clientList);
     setActiveClientState(next);
     if (next) {
       localStorage.setItem(STORAGE_KEY, next.id);
-    } else if (savedId) {
+    } else {
       localStorage.removeItem(STORAGE_KEY);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     refresh().catch(console.error).finally(() => setLoading(false));
@@ -62,10 +68,17 @@ export function ClientProvider({ children }) {
   }, []);
 
   /** The person picked this client themselves. */
-  const setActiveClient = (client) => {
+  const setActiveClient = useCallback((client) => {
     showClient(client);
-    setClientChosenAt(Date.now());
-  };
+    setView('one');
+    localStorage.setItem(VIEW_KEY, 'one');
+  }, [showClient]);
+
+  /** Home, the board and the calendar show every client until one is picked. */
+  const showAllClients = useCallback(() => {
+    setView('all');
+    localStorage.setItem(VIEW_KEY, 'all');
+  }, []);
 
   /** Follow a post that belongs to another client, without treating it as a switch. */
   const followClient = useCallback((clientId) => {
@@ -82,7 +95,8 @@ export function ClientProvider({ children }) {
         activeClient,
         setActiveClient,
         followClient,
-        clientChosenAt,
+        showAll: clients.length > 1 && view === 'all',
+        showAllClients,
         refreshClients: refresh,
         loading,
       }}

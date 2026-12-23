@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useAuth } from './AuthContext';
 import { getOrganization } from './organization';
+import { readStart, writeStart } from './startCache';
 import { getWorkspace, invalidateWorkspaceCache } from './workspace';
 
 const WorkspaceContext = createContext(null);
@@ -19,22 +21,25 @@ async function loadWorkspaceSnapshot() {
 }
 
 export function WorkspaceProvider({ children }) {
-  const [workspace, setWorkspace] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const userId = useAuth().user?.id;
+  const [workspace, setWorkspace] = useState(() => readStart('workspace', userId));
+  const [loading, setLoading] = useState(!workspace);
 
-  const refreshWorkspace = useCallback(async () => {
-    invalidateWorkspaceCache();
+  const load = useCallback(async () => {
     const next = await loadWorkspaceSnapshot();
     setWorkspace(next);
+    writeStart('workspace', userId, next);
     return next;
-  }, []);
+  }, [userId]);
+
+  const refreshWorkspace = useCallback(() => {
+    invalidateWorkspaceCache();
+    return load();
+  }, [load]);
 
   useEffect(() => {
-    loadWorkspaceSnapshot()
-      .then(setWorkspace)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+    load().catch(console.error).finally(() => setLoading(false));
+  }, [load]);
 
   return (
     <WorkspaceContext.Provider value={{ workspace, loading, refreshWorkspace }}>

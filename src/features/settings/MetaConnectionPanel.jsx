@@ -18,6 +18,7 @@ import { invokeFunction } from '@/lib/supabaseFunctions';
 import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { BusinessConnect } from './BusinessConnect';
+import { PersonalLogin } from './PersonalLogin';
 
 const DAY = 24 * 60 * 60 * 1000;
 const RENEW_WITHIN_DAYS = 14;
@@ -155,12 +156,17 @@ export function MetaConnectionPanel() {
         );
       })}
 
-      {allOnBusiness ? null : <BusinessConnect onConnected={reload} />}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-neutral-200 p-5">
-        <p className="max-w-prose text-neutral-700">{connections.length ? 'A page that is not in your portfolio? Log in with the Facebook account that manages it.' : 'In a hurry? Log in with the Facebook account that manages the pages. It lasts about 90 days.'}</p>
-        <Button variant="outline" onClick={login} disabled={busy}>Log in with Facebook</Button>
-      </div>
+      {allOnBusiness ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-neutral-200 p-5">
+          <p className="max-w-prose text-neutral-700">A page that is not in your portfolio? Log in with the Facebook account that manages it.</p>
+          <Button variant="outline" onClick={login} disabled={busy}>Log in with Facebook</Button>
+        </div>
+      ) : (
+        <>
+          <PersonalLogin onLogin={login} busy={busy} />
+          <BusinessConnect onConnected={reload} />
+        </>
+      )}
       {dialog}
     </div>
   );

@@ -39,6 +39,9 @@ export function BusinessConnect({ onConnected }) {
     <section aria-labelledby="business-connect" className="rounded-[24px] bg-ink p-6 text-white md:p-8">
       <h2 id="business-connect" className="max-w-xl text-balance font-display text-2xl font-semibold md:text-3xl">Stop logging in every 90 days</h2>
       <p className="mt-2 max-w-prose text-white/75">Connect your Meta Business portfolio once. Pages, clients and planned posts stay as they are.</p>
+      <p className="mt-5 max-w-prose rounded-[14px] bg-honey-light px-4 py-3 text-ink">
+        <strong className="font-semibold">This works for one Business portfolio only.</strong> Pages of several separate businesses? Use the personal login above.
+      </p>
       <ol className="mt-7 grid gap-x-8 gap-y-5 md:grid-cols-3">
         {STEPS.map(([title, text], index) => (
           <li key={title} className="border-t border-white/20 pt-3">

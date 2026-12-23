@@ -29,7 +29,7 @@ export const HELP_TOPICS = [
     items: [
       { q: 'How does a client approve posts without a login?', steps: ['On the board, press "Share with a client", or pick a few posts first.', 'Send the link you get. It holds as many posts as you like.', 'The client types their name and approves, or says what should change.', 'You get a notice for every answer.'] },
       { q: 'How long does a review link work?', a: 'For 30 days. You can switch it off sooner from the same window where you made it.' },
-      { q: 'What do the columns on the board mean?', a: 'Drafts are still being written. In review is waiting for a yes from the client or a manager. Changes asked came back with a comment. Approved has a yes but no time yet. Scheduled goes out by itself.' },
+      { q: 'What do the steps on the board mean?', a: 'Drafts are still being written. In review is waiting for a yes from the client or a manager. Changes asked came back with a comment. Approved has a yes but no time yet. Scheduled goes out by itself.' },
       { q: 'What if the yes comes after the planned time?', a: 'The post does not go out by itself. It is marked as late, and you pick a new time or publish it right away.' },
       { q: 'Can we skip approvals?', a: 'Yes. An owner or admin can switch the rule off in Settings, Workspace.' },
     ],

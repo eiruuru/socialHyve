@@ -1,32 +1,20 @@
-import { Link } from 'react-router-dom';
-import { MarketingHeader, MarketingPage } from '@/features/marketing/MarketingNav';
 import { DocumentMeta } from '@/components/DocumentMeta';
+import { MarketingPage, MarketingTitle } from '@/features/marketing/MarketingNav';
 import { WAITLIST_EMAIL } from '@/lib/siteConfig';
 
-export function LegalPageLayout({ title, description, children }) {
+export function LegalPageLayout({ title, description, updated = 'August 2026', children }) {
   return (
     <MarketingPage>
       <DocumentMeta title={title} description={description} />
-      <MarketingHeader backToHome />
-
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">{title}</h1>
-        <p className="mt-3 text-sm text-neutral-500">
-          Last updated: August 2026 · Questions?{' '}
-          <a href={`mailto:${WAITLIST_EMAIL}`} className="font-medium text-honey-dark hover:underline">
-            {WAITLIST_EMAIL}
-          </a>
+      <div className="mx-auto max-w-6xl px-4 pb-24 pt-12 md:px-6 md:pt-20">
+        <MarketingTitle title={title} />
+        <p className="mt-4 text-neutral-600">
+          Last updated {updated}. Questions? <a href={`mailto:${WAITLIST_EMAIL}`} className="font-semibold text-honey-dark underline underline-offset-4">{WAITLIST_EMAIL}</a>
         </p>
-        <div className="prose prose-neutral mt-8 max-w-none space-y-4 text-sm leading-relaxed text-neutral-700 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+        <div className="mt-10 max-w-prose space-y-4 leading-relaxed text-neutral-700 [&_h2]:pt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-ink [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
           {children}
         </div>
-      </main>
-
-      <footer className="border-t border-neutral-200 bg-paper-alt px-4 py-8 text-center text-sm text-neutral-500 sm:px-6">
-        <Link to="/" className="font-medium text-honey-dark hover:underline">
-          ← socialHyve home
-        </Link>
-      </footer>
+      </div>
     </MarketingPage>
   );
 }

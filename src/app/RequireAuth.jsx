@@ -7,7 +7,7 @@ import { WelcomePasswordChangeDialog } from '@/components/auth/WelcomePasswordCh
 import { getProfileMustChangePassword } from '@/lib/admin';
 
 export function RequireAuth() {
-  const { isAuthenticated, isLoadingAuth, user } = useAuth();
+  const { isAuthenticated, isLoadingAuth, needsNewPassword, user } = useAuth();
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [passwordCheckDone, setPasswordCheckDone] = useState(false);
 
@@ -32,7 +32,7 @@ export function RequireAuth() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || needsNewPassword) {
     return <Navigate to="/app/login" replace />;
   }
 

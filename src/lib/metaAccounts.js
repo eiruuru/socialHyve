@@ -20,6 +20,17 @@ export async function listWorkspaceMetaSessions() {
   return data || [];
 }
 
+/** Connections that at least one page still posts through. */
+export async function listMetaSessionsInUse() {
+  const [sessions, { data: pages, error }] = await Promise.all([
+    listWorkspaceMetaSessions(),
+    supabase.from('social_accounts').select('meta_session_id'),
+  ]);
+  if (error) throw error;
+  const used = new Set(pages.map((page) => page.meta_session_id));
+  return sessions.filter((session) => used.has(session.id));
+}
+
 export async function listWorkspaceMetaPages({ sessionId } = {}) {
   let pagesQuery = supabase
     .from('social_accounts')

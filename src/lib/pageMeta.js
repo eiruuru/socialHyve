@@ -12,9 +12,9 @@ export { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, OG_IMAGE };
 /** @type {Record<string, string>} */
 export const PAGE_DESCRIPTIONS = {
   landing:
-    'Draft, review, and publish Instagram and Facebook for every client — Fine-Tune overrides, approval queue, calendar, Interactions inbox, and URL shortener in one hive.',
-  faq: 'Answers about workspace Meta pool, Fine-Tune, approvals, calendar, Interactions, URL shortener, team roles, and client review links.',
-  pricing: 'Starter and Pro plans for socialHyve — schedule, approve, and publish Instagram and Facebook for every client.',
+    'Plan a month of Facebook and Instagram posts in one sitting, get your client\'s yes from one link, and let it post itself.',
+  faq: 'Short answers about writing posts, client approvals, the calendar, people and roles, Facebook, Instagram and Canva.',
+  pricing: 'socialHyve costs $9 a month for one person with 3 clients, or $18 for a team of 5 with 10 clients.',
   privacy: 'How socialHyve collects, uses, and protects your data.',
   terms: 'Terms of Service for using socialHyve, including subscriptions billed through Creem.',
   acceptableUse: 'Acceptable use rules for socialHyve workspaces and connected social accounts.',
@@ -37,7 +37,9 @@ export const PAGE_DESCRIPTIONS = {
   clients: 'Add and manage client brands in your workspace.',
   activity: 'Review workspace activity including post deletes, publishes, and team changes.',
   metaAccounts: 'Connect Facebook logins and import Pages and Instagram accounts for your workspace.',
-  help: 'Step-by-step guides for workspace setup, composer, approvals, calendar, integrations, and more.',
+  help: 'Short answers about posts, approvals, the calendar, people and connections.',
+  results: 'Reach, likes and comments for every post, month by month.',
+  report: 'How this month\'s posts did.',
   reviewLink: 'Approve or request changes on a shared post review link.',
 };
 

@@ -1,8 +1,8 @@
 {
   "name": "socialHyve",
   "short_name": "socialHyve",
-  "description": "Draft, review, and publish Instagram and Facebook for every client.",
-  "start_url": "/app/queue?source=pwa",
+  "description": "Plan, approve and publish Facebook and Instagram posts for every client.",
+  "start_url": "/app?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  ChartNoAxesColumn,
   CircleHelp,
   Columns3,
   House,
@@ -13,6 +14,7 @@ import { hasCreativesQaAccess } from '@/lib/clientRoles';
 const home = { to: '/app/home', label: 'Home', icon: House };
 const calendar = { to: '/app/calendar', label: 'Calendar', icon: CalendarDays };
 const board = { to: '/app/queue', label: 'Board', icon: Columns3 };
+const results = { to: '/app/results', label: 'Results', icon: ChartNoAxesColumn };
 const clients = { to: '/app/clients', label: 'Clients', icon: Building2 };
 const people = { to: '/app/people', label: 'People', icon: Users };
 const help = { to: '/app/help', label: 'Help', icon: CircleHelp };
@@ -29,7 +31,7 @@ export function buildRailNav(membership) {
 
   const main = [];
   if (membership.isOrgTeam) {
-    main.push(home, calendar, board, clients, people);
+    main.push(home, calendar, board, results, clients, people);
   }
   return { main, bottom: [...(membership.isPlatformAdmin ? [admin] : []), help, settings] };
 }

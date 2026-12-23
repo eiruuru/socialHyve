@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, CalendarDays, Columns3, House, Plus, Search, Settings, Upload, Users } from 'lucide-react';
+import { Building2, CalendarDays, ChartNoAxesColumn, Columns3, House, Plus, Search, Settings, Upload, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DialogContent, DialogRoot, DialogTitle } from '@/components/ui/dialog';
 import { HexAvatar } from '@/components/brand/HexAvatar';
@@ -16,6 +16,7 @@ const PAGES = [
   { label: 'Home', to: '/app/home', icon: House },
   { label: 'Calendar', to: '/app/calendar', icon: CalendarDays },
   { label: 'Board', to: '/app/queue', icon: Columns3 },
+  { label: 'Results', to: '/app/results', icon: ChartNoAxesColumn },
   { label: 'Import posts from CSV', to: '/app/posts/import', icon: Upload },
   { label: 'Clients', to: '/app/clients', icon: Building2 },
   { label: 'People', to: '/app/people', icon: Users },

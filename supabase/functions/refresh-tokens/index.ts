@@ -21,7 +21,8 @@ const META_APP_ID = Deno.env.get('META_APP_ID') || '';
 const META_APP_SECRET = Deno.env.get('META_APP_SECRET') || '';
 
 const REFRESH_WINDOW_DAYS = 14;
-const RECONNECT_ERROR = 'Facebook session is no longer valid. Reconnect Meta in Account → Meta Accounts.';
+const BUSINESS_ERROR = 'Meta Business no longer accepts this connection. Generate a new token and connect it again in Settings.';
+const RECONNECT_ERROR = 'Facebook ended this login. Log in again in Settings.';
 
 Deno.serve(async (req) => {
   const opt = handleOptions(req);
@@ -46,12 +47,13 @@ Deno.serve(async (req) => {
   }
 });
 
-async function exchangeUserToken(currentToken: string): Promise<{ token: string; expiresIn: number | null }> {
+async function exchangeUserToken(currentToken: string, business: boolean): Promise<{ token: string; expiresIn: number | null }> {
   const url = new URL(`${META_GRAPH}/oauth/access_token`);
   url.searchParams.set('grant_type', 'fb_exchange_token');
   url.searchParams.set('client_id', META_APP_ID);
   url.searchParams.set('client_secret', META_APP_SECRET);
   url.searchParams.set('fb_exchange_token', currentToken);
+  if (business) url.searchParams.set('set_token_expires_in_60_days', 'true');
 
   const res = await fetch(url);
   const data = await res.json();
@@ -92,11 +94,13 @@ async function refreshMetaSession(
   const sessionId = session.id as string;
   const checkedAt = new Date().toISOString();
   const appAccessToken = `${META_APP_ID}|${META_APP_SECRET}`;
+  const business = session.kind === 'business';
+  const reconnectError = business ? BUSINESS_ERROR : RECONNECT_ERROR;
   const wasReconnect = session.connection_status === 'needs_reconnect';
 
   const userToken = await readToken(session.user_access_token as string);
   if (!userToken) {
-    await markNeedsReconnect(service, session, RECONNECT_ERROR, checkedAt);
+    await markNeedsReconnect(service, session, reconnectError, checkedAt);
     return { sessionId, status: 'needs_reconnect', reason: 'missing_token' };
   }
 
@@ -115,10 +119,11 @@ async function refreshMetaSession(
     dataAccessExpiresAt: info.dataAccessExpiresAt,
     issuedAt: info.issuedAt,
     refreshedAt: (session.updated_at as string | null) || null,
+    business,
   });
 
   if (decision.action === 'reconnect') {
-    await markNeedsReconnect(service, session, RECONNECT_ERROR, checkedAt);
+    await markNeedsReconnect(service, session, reconnectError, checkedAt);
     return { sessionId, status: 'needs_reconnect', reason: decision.reason };
   }
 
@@ -126,7 +131,8 @@ async function refreshMetaSession(
     dataAccessExpiresAt: info.dataAccessExpiresAt,
     lastCheckedAt: (session.last_checked_at as string | null) || null,
   });
-  if (daysLeft != null) {
+  // Once every page moved to the Business portfolio, the old login may simply run out.
+  if (daysLeft != null && await sessionHasPages(service, sessionId)) {
     await notifyMetaRenewalDue(service, {
       workspaceId: session.workspace_id as string,
       accountName: (session.meta_user_name as string) || 'Facebook account',
@@ -150,7 +156,7 @@ async function refreshMetaSession(
   }
 
   try {
-    const exchanged = await exchangeUserToken(userToken);
+    const exchanged = await exchangeUserToken(userToken, business);
     const exchangedInfo = await debugTokenInfo(exchanged.token, appAccessToken);
     const expiry = exchangedInfo.ok
       ? soonestExpiryIso(exchangedInfo.expiresAt, exchangedInfo.dataAccessExpiresAt)
@@ -195,6 +201,14 @@ async function refreshMetaSession(
   }
 }
 
+async function sessionHasPages(service: ReturnType<typeof getServiceClient>, sessionId: string) {
+  const { count } = await service
+    .from('social_accounts')
+    .select('id', { count: 'exact', head: true })
+    .eq('meta_session_id', sessionId);
+  return count !== 0;
+}
+
 async function markNeedsReconnect(
   service: ReturnType<typeof getServiceClient>,
   session: Record<string, unknown>,
@@ -209,7 +223,7 @@ async function markNeedsReconnect(
   }).eq('id', session.id);
   if (error) throw error;
 
-  if (!alreadyFlagged) {
+  if (!alreadyFlagged && await sessionHasPages(service, session.id as string)) {
     await notifyMetaReconnectRequired(service, {
       workspaceId: session.workspace_id as string,
       accountName: (session.meta_user_name as string) || 'Facebook account',

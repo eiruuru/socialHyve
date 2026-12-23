@@ -57,6 +57,7 @@ export const TOKEN_HOLD_RETRY_MS = 60 * 60 * 1000;
 
 const TOKEN_ERROR_PATTERNS = [
   /reconnect meta/i,
+  /connect (that )?facebook (account )?again/i,
   /session has expired/i,
   /session has been invalidated/i,
   /error validating access token/i,

@@ -15,7 +15,7 @@ socialHyve ships as a Vite SPA. Native store builds wrap the production web app 
 ```bash
 npm ci
 npm run build
-npm run generate:pwa-icons   # if icons/splash changed
+npm run generate:images   # if icons/splash changed
 ```
 
 ## Capacitor (recommended)
@@ -56,7 +56,7 @@ Web push via [`public/sw.js`](../public/sw.js) works in installed PWAs. For App 
 | Maskable icon | `public/icons/icon-maskable-512.png` |
 | Splash screens | `public/splash/` |
 
-Regenerate with `npm run generate:pwa-icons`.
+Regenerate with `npm run generate:images`.
 
 ## Android TWA (Bubblewrap)
 

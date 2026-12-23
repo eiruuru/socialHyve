@@ -17,7 +17,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useClient } from '@/lib/clientContext';
 import { canApprovePosts, hasCreativesQaAccess } from '@/lib/clientRoles';
 import { useMembership } from '@/lib/membershipContext';
-import { listWorkspaceMetaPages, listWorkspaceMetaSessions } from '@/lib/metaAccounts';
+import { listMetaSessionsInUse, listWorkspaceMetaPages } from '@/lib/metaAccounts';
 import { getProfile } from '@/lib/profile';
 import { useAllPosts } from '@/lib/useAllPosts';
 
@@ -44,9 +44,9 @@ function summary({ failed, review, thisWeek }) {
 function connectionProblem(sessions) {
   for (const session of sessions) {
     if (session.connection_status === 'needs_reconnect') {
-      return 'Facebook needs a new login before posts can go out.';
+      return session.kind === 'business' ? 'Meta Business needs a new token before posts can go out.' : 'Facebook needs a new login before posts can go out.';
     }
-    if (session.token_expires_at) {
+    if (session.token_expires_at && session.kind !== 'business') {
       const days = differenceInCalendarDays(new Date(session.token_expires_at), new Date());
       if (days <= RENEW_SOON_DAYS) {
         return days < 0 ? 'The Facebook login has run out.' : `The Facebook login runs out in ${count(days, 'day')}.`;
@@ -113,7 +113,7 @@ export default function HomePage() {
   const { data: profile } = useQuery({ queryKey: ['profile', user?.id], queryFn: getProfile, enabled: !!user?.id, staleTime: 60_000 });
 
   const isClient = membership.isClientOnly;
-  const { data: sessions = [] } = useQuery({ queryKey: ['meta-sessions'], queryFn: listWorkspaceMetaSessions, enabled: !isClient });
+  const { data: sessions = [] } = useQuery({ queryKey: ['meta-sessions'], queryFn: listMetaSessionsInUse, enabled: !isClient });
   const { data: pages = [], isSuccess: pagesLoaded } = useQuery({ queryKey: ['meta-pages', 'home'], queryFn: () => listWorkspaceMetaPages(), enabled: !isClient });
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);

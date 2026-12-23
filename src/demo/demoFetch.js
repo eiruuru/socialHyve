@@ -127,7 +127,7 @@ function embed(rows, tableName, select) {
 }
 
 /* ── what each role can read (a rough copy of the real access rules) ── */
-const TEAM_ONLY = new Set(['organizations', 'organization_members', 'workspaces', 'workspace_meta_sessions', 'canva_connections', 'publish_jobs', 'workspace_events', 'review_links', 'review_link_posts', 'hashtag_sets']);
+const TEAM_ONLY = new Set(['organizations', 'organization_members', 'workspaces', 'workspace_meta_sessions', 'canva_connections', 'publish_jobs', 'workspace_events', 'review_links', 'review_link_posts', 'hashtag_sets', 'post_results', 'client_reports']);
 const MEMBER_CLIENT = { client: DEMO_CLIENTS.tidal, guest: DEMO_CLIENTS.fern };
 function visible(tableName, rows) {
   const me = demoUser();
@@ -231,6 +231,17 @@ function publish(postId) {
   return { status: 'published' };
 }
 
+/** Same answer as the report-by-token function. */
+function reportLink({ token }) {
+  const report = table('client_reports').find((row) => row.token === token && !row.revoked_at);
+  if (!report) return json({ error: 'This report was switched off or the link is not complete.' }, 404);
+  report.last_opened_at = new Date().toISOString();
+  save();
+  const client = table('clients').find((row) => row.id === report.client_id);
+  const posts = embed(table('posts').filter((row) => row.client_id === client.id && row.status === 'published'), 'posts', 'post_media(id),post_results(id)');
+  return json({ month: report.month, note: report.note, client: client.name, timeZone: client.default_timezone, from: table('organizations')[0].name, posts });
+}
+
 /** Same answers as the review-by-token function, for the demo's review links. */
 function reviewLink({ token, action, name, postIds = [], decision, comment }) {
   const now = new Date().toISOString();
@@ -297,12 +308,28 @@ function demoDesigns(clientId) {
   });
 }
 
+/* In the demo any token works, and every page moves to the portfolio. */
+function connectBusiness() {
+  const [login] = table('workspace_meta_sessions');
+  let business = table('workspace_meta_sessions').find((row) => row.kind === 'business');
+  if (!business) {
+    business = { ...login, id: crypto.randomUUID(), kind: 'business', meta_user_id: 'demo-business', meta_user_name: 'socialHyve posting', token_expires_at: null };
+    table('workspace_meta_sessions').push(business);
+  }
+  const accounts = table('social_accounts');
+  accounts.forEach((row) => { row.meta_session_id = business.id; row.token_expires_at = null; });
+  save();
+  return { accounts: accounts.length, expiresAt: null };
+}
+
 function serverFunction(name, body = {}) {
   load();
   switch (name) {
     case 'publish-post': return publish(body.postId);
     case 'generate-caption': return { captions: demoCaptions(body) };
     case 'canva-list-designs': return { designs: demoDesigns(body.clientId) };
+    case 'meta-connect-business': return connectBusiness();
+    case 'post-results': return { updated: 0, failed: 0, problem: null };
     case 'meta-search-locations': return { locations: [], results: [] };
     case 'create-notifications':
     case 'send-workflow-email':
@@ -359,7 +386,9 @@ export async function demoFetch(input, init = {}) {
   if (path.startsWith('/functions/v1/')) {
     const name = path.split('/')[3];
     const body = bodyText ? JSON.parse(bodyText) : {};
-    return name === 'review-by-token' ? reviewLink(body) : json(serverFunction(name, body));
+    if (name === 'review-by-token') return reviewLink(body);
+    if (name === 'report-by-token') return reportLink(body);
+    return json(serverFunction(name, body));
   }
   return json({});
 }

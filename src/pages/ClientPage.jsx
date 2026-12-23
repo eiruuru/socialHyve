@@ -104,7 +104,8 @@ export default function ClientPage() {
         actions={(
           <>
             <Button onClick={() => setSharing(true)}>Share for review</Button>
-            <Button variant="outline-light" onClick={() => { setActiveClient(client); navigate('/app/calendar'); }}>Open calendar</Button>
+            <Button variant="outline-light" onClick={() => { setActiveClient(client); navigate('/app/calendar'); }}>Calendar</Button>
+            <Button variant="outline-light" onClick={() => { setActiveClient(client); navigate('/app/results'); }}>Results</Button>
           </>
         )}
       >

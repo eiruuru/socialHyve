@@ -21,6 +21,9 @@ enabled = true
 [functions.meta-oauth-start]
 verify_jwt = true
 
+[functions.meta-connect-business]
+verify_jwt = true
+
 [functions.meta-oauth-callback]
 verify_jwt = false
 
@@ -82,3 +85,13 @@ verify_jwt = false
 
 [storage.buckets.post-media]
 public = true
+
+[functions.creem-portal]
+verify_jwt = true
+
+# These two check the caller themselves: cron or a signed-in person, and a report link.
+[functions.post-results]
+verify_jwt = false
+
+[functions.report-by-token]
+verify_jwt = false

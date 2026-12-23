@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 
 const FUNCTION_MAP = {
   metaOAuthStart: 'meta-oauth-start',
+  metaConnectBusiness: 'meta-connect-business',
   metaOAuthCallback: 'meta-oauth-callback',
   canvaOAuthStart: 'canva-oauth-start',
   canvaOAuthCallback: 'canva-oauth-callback',
@@ -21,6 +22,8 @@ const FUNCTION_MAP = {
   metaResolveIgUsers: 'meta-resolve-ig-users',
   cleanupPostMedia: 'cleanup-post-media',
   refreshTokens: 'refresh-tokens',
+  postResults: 'post-results',
+  reportByToken: 'report-by-token',
   reviewByToken: 'review-by-token',
   acceptInvite: 'accept-invite',
   addMemberByEmail: 'add-member-by-email',
@@ -29,6 +32,7 @@ const FUNCTION_MAP = {
   createNotifications: 'create-notifications',
   sendPushNotification: 'send-push-notification',
   creemCreateCheckout: 'creem-create-checkout',
+  creemPortal: 'creem-portal',
   creemWebhook: 'creem-webhook',
   platformAdminBootstrap: 'platform-admin-bootstrap',
   waitlistSubmit: 'waitlist-submit',

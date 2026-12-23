@@ -100,3 +100,23 @@ SELECT cron.schedule(
   );
   $$
 );
+
+-- Results: hourly. New posts are read often (story numbers vanish after a day), older ones once a day.
+SELECT cron.unschedule('socialhyve-post-results')
+WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'socialhyve-post-results');
+
+SELECT cron.schedule(
+  'socialhyve-post-results',
+  '17 * * * *',
+  $$
+  SELECT net.http_post(
+    url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'supabase_url' LIMIT 1) || '/functions/v1/post-results',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'service_role_key' LIMIT 1),
+      'x-cron-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'cron_secret' LIMIT 1)
+    ),
+    body := '{"mode":"refresh"}'::jsonb
+  );
+  $$
+);

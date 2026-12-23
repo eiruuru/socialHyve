@@ -230,7 +230,7 @@ export async function resolvePageAccessToken(
   throw new Error(
     `Could not get Page access token for ${pageId}. ` +
       `Pages visible to this login: ${knownPageIds}. ` +
-      `Granted scopes: ${scopes}. Reconnect Meta for this client and select the Page in Settings → Accounts.`,
+      `Granted scopes: ${scopes}. Connect Facebook again in Settings and tick this page.`,
   );
 }
 

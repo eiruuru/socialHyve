@@ -1,4 +1,5 @@
 import { handleOptions, jsonResponse } from '../_shared/cors.ts';
+import { assertWorkspaceAdmin } from '../_shared/billing.ts';
 import { getOrganizationForUser, getServiceClient, randomString, requireUser } from '../_shared/supabase.ts';
 
 const META_APP_ID = Deno.env.get('META_APP_ID') || '';
@@ -26,9 +27,10 @@ Deno.serve(async (req) => {
 
     const { supabase, user } = await requireUser(req);
     const org = await getOrganizationForUser(supabase, user.id);
-    const state = randomString(32);
-
     const service = getServiceClient();
+    await assertWorkspaceAdmin(service, user.id, org.id, 'Only the owner and admins can connect Facebook.');
+
+    const state = randomString(32);
     await service.from('oauth_states').insert({
       workspace_id: org.id,
       client_id: null,

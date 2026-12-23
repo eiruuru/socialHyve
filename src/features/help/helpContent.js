@@ -74,7 +74,7 @@ export const HELP_TOPICS = [
     id: 'integrations',
     title: 'Facebook, Instagram and Canva',
     items: [
-      { q: 'Why does Facebook ask me to log in again?', a: 'Facebook ends a personal login after about 90 days. We remind you 14, 7, 3 and 1 days before, and renewing keeps all your pages where they are. Connect your Meta Business portfolio instead and nobody has to log in again.' },
+      { q: 'Why does Facebook ask me to log in again?', a: 'Facebook ends a personal login after about 90 days. We remind you 14, 7, 3 and 1 days before, and renewing keeps all your pages where they are. If all your pages are in one Meta Business portfolio, connect that instead and nobody has to log in again.' },
       { q: 'A page is missing from the list', a: 'With a personal login, log in again in Settings and tick that page in the Facebook window. With a Business portfolio, assign the page to the system user there, then choose "Read the pages again". For Instagram, check that the account is linked to its Facebook page.' },
       { q: 'A post did not go out. What now?', a: 'Open it. It says what went wrong and has a button to try again. If only one platform failed, only that one is sent again.' },
       { q: 'One Canva account holds designs for all my clients', a: 'On each client\'s page, fill in "Show designs with this in the name". The picker then opens with only that client\'s designs.' },

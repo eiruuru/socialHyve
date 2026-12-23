@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, CalendarDays, ChartNoAxesColumn, Columns3, House, Plus, Search, Settings, Upload, Users } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 import { DialogContent, DialogRoot, DialogTitle } from '@/components/ui/dialog';
 import { HexAvatar } from '@/components/brand/HexAvatar';
 import { PostImage } from '@/features/posts/PostImage';
@@ -30,7 +29,6 @@ function matches(text, query) {
 /** Jump to a post, a client or a page from anywhere (Ctrl or Cmd + K). */
 export function QuickSearch() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { clients, setActiveClient } = useClient();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
@@ -74,7 +72,6 @@ export function QuickSearch() {
     setOpen(false);
     if (item.kind === 'client') {
       setActiveClient(item.client);
-      queryClient.invalidateQueries();
       navigate('/app/calendar');
       return;
     }

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { currentUser } from './session';
 import { invokeFunction } from './supabaseFunctions';
 
 export async function bootstrapPlatformAdmin() {
@@ -155,7 +156,7 @@ export async function adminRemoveClientMember({ clientId, userId }) {
 }
 
 export async function getProfileMustChangePassword() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return false;
   const { data, error } = await supabase
     .from('profiles')
@@ -167,7 +168,7 @@ export async function getProfileMustChangePassword() {
 }
 
 export async function clearMustChangePassword() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return;
   const { error } = await supabase
     .from('profiles')

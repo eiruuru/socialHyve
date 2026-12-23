@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { currentUser } from './session';
 import { getOrganization } from './organization';
 import { getCurrentWorkspaceId } from './workspace';
 
@@ -48,7 +49,7 @@ export async function logWorkspaceEvent({
     const orgId = organizationId ?? await getCurrentWorkspaceId();
     if (!orgId) return;
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await currentUser();
     const { error } = await supabase.from('workspace_events').insert({
       organization_id: orgId,
       client_id: clientId ?? null,

@@ -51,7 +51,7 @@ export function WeekStrip({ posts, clientNames, canCreate }) {
                 <StripPost key={post.id} post={post} clientName={clientNames.get(post.client_id) || 'Client'} />
               ))}
               {more > 0 ? (
-                <Link to={`/app/calendar?scope=all&month=${format(day, 'yyyy-MM')}`} className="rounded-full py-1.5 text-center text-xs font-semibold text-white/75 hover:text-white">
+                <Link to={`/app/calendar?month=${format(day, 'yyyy-MM')}`} className="rounded-full py-1.5 text-center text-xs font-semibold text-white/75 hover:text-white">
                   {more} more
                 </Link>
               ) : null}

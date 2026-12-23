@@ -95,7 +95,7 @@ function Problems({ items }) {
   );
 }
 
-export function PostComposer({ editPostId = null }) {
+export function PostComposer({ editPostId = null, onDraftSaved }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
@@ -169,13 +169,14 @@ export function PostComposer({ editPostId = null }) {
 
   const scheduled = isEdit && post?.status === 'scheduled';
   const hasContent = !!(form.caption.trim() || form.internalName.trim() || media.length);
+  const keepPostId = useCallback((id) => { setPostId(id); onDraftSaved?.(); }, [onDraftSaved]);
   const { state: saveState, save, setSavedMedia } = useComposerSave({
     clientId,
     form,
     media,
     setMedia,
     postId,
-    setPostId,
+    setPostId: keepPostId,
     buildPayload,
     ready: loaded && accountsFetched,
     autosave: !busy && ['draft', 'changes_requested'].includes(approval) && (!post || post.status === 'draft'),

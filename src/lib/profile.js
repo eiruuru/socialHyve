@@ -1,8 +1,9 @@
 import { supabase } from './supabase';
+import { currentUser } from './session';
 import { DEFAULT_IN_APP_PREFS } from './notifications/notificationTypes';
 
 export async function getProfile() {
-  const { data: { user }, error: userErr } = await supabase.auth.getUser();
+  const { data: { user }, error: userErr } = await currentUser();
   if (userErr) throw userErr;
   if (!user) throw new Error('Not signed in');
 
@@ -19,7 +20,7 @@ export async function updateProfile({ fullName }) {
   const trimmed = fullName.trim();
   if (!trimmed) throw new Error('Name is required');
 
-  const { data: { user }, error: userErr } = await supabase.auth.getUser();
+  const { data: { user }, error: userErr } = await currentUser();
   if (userErr) throw userErr;
   if (!user) throw new Error('Not signed in');
 
@@ -54,7 +55,7 @@ export async function updatePassword({ currentPassword, newPassword }) {
     throw new Error('New password must be at least 6 characters');
   }
 
-  const { data: { user }, error: userErr } = await supabase.auth.getUser();
+  const { data: { user }, error: userErr } = await currentUser();
   if (userErr) throw userErr;
   if (!user?.email) throw new Error('Not signed in');
 
@@ -81,7 +82,7 @@ export async function updateNotificationPreferences({
   emailNotificationsEnabled,
   notificationPreferences,
 }) {
-  const { data: { user }, error: userErr } = await supabase.auth.getUser();
+  const { data: { user }, error: userErr } = await currentUser();
   if (userErr) throw userErr;
   if (!user) throw new Error('Not signed in');
 
@@ -126,7 +127,7 @@ export async function updateInAppNotificationPreferences({
   inAppNotificationsEnabled,
   inAppNotificationPreferences,
 }) {
-  const { data: { user }, error: userErr } = await supabase.auth.getUser();
+  const { data: { user }, error: userErr } = await currentUser();
   if (userErr) throw userErr;
   if (!user) throw new Error('Not signed in');
 

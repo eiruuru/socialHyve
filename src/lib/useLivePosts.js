@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
+import { currentUser } from './session';
 import { showToast } from './toast';
 import { notifyPublishInApp } from './notifications/notificationWriters';
 
+/** Follow one client's posts, or 'all' of them, as they change. */
 export function useLivePosts(clientId, { enabled = true, showStatusToasts = false } = {}) {
   const queryClient = useQueryClient();
 
@@ -11,7 +13,7 @@ export function useLivePosts(clientId, { enabled = true, showStatusToasts = fals
     if (!enabled || !clientId) return undefined;
 
     const invalidate = () => {
-      queryClient.invalidateQueries({ queryKey: ['posts', clientId] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
     };
 
     const channel = supabase
@@ -22,7 +24,7 @@ export function useLivePosts(clientId, { enabled = true, showStatusToasts = fals
           event: '*',
           schema: 'public',
           table: 'posts',
-          filter: `client_id=eq.${clientId}`,
+          ...(clientId === 'all' ? {} : { filter: `client_id=eq.${clientId}` }),
         },
         async (payload) => {
           invalidate();
@@ -35,7 +37,7 @@ export function useLivePosts(clientId, { enabled = true, showStatusToasts = fals
             if (showStatusToasts) {
               showToast({ title: 'Post published', variant: 'success' });
             }
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await currentUser();
             if (user?.id) {
               notifyPublishInApp({
                 event: 'publish_success',
@@ -52,7 +54,7 @@ export function useLivePosts(clientId, { enabled = true, showStatusToasts = fals
                 variant: 'error',
               });
             }
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await currentUser();
             if (user?.id) {
               notifyPublishInApp({
                 event: 'publish_failed',

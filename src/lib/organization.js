@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { currentUser } from './session';
 import { CLIENT_ROLE } from './clientRoles';
 import { invokeFunction } from './supabaseFunctions';
 import { getBrowserTimezone } from './scheduleTime';
@@ -66,7 +67,7 @@ export async function addOrInviteClientMember(clientId, email, role = CLIENT_ROL
 }
 
 export async function getMembershipForUser() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return null;
 
   const [{ data: orgMember }, { data: clientMembers }] = await Promise.all([
@@ -102,7 +103,7 @@ export async function getMembershipForUser() {
 }
 
 export async function listClientsForUser() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) return [];
 
   // RLS scopes rows to every client this user can access (org team, manager, or client member).
@@ -165,8 +166,16 @@ async function ensureOwnerMembership(org, userId) {
   if (error) throw error;
 }
 
-export async function getOrganization() {
-  const { data: { user } } = await supabase.auth.getUser();
+let organizationRequest = null;
+
+/** Several parts of the app ask for this at the same moment; they share one request. */
+export function getOrganization() {
+  organizationRequest ??= fetchOrganization().finally(() => { organizationRequest = null; });
+  return organizationRequest;
+}
+
+async function fetchOrganization() {
+  const { data: { user } } = await currentUser();
   if (!user) return null;
 
   const { data: ownedOrgs } = await supabase
@@ -177,7 +186,8 @@ export async function getOrganization() {
 
   if (ownedOrgs?.length) {
     const org = ownedOrgs[0];
-    await ensureOwnerMembership(org, user.id);
+    // A repair for old accounts, so nobody waits for it.
+    ensureOwnerMembership(org, user.id).catch(console.error);
     return org;
   }
 
@@ -429,7 +439,7 @@ export async function revokeClientInvite(inviteId) {
 }
 
 export async function listMyPendingClientInvites() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user?.email) return [];
 
   const email = user.email.trim().toLowerCase();
@@ -444,7 +454,7 @@ export async function listMyPendingClientInvites() {
 }
 
 export async function listMyPendingOrganizationInvites() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user?.email) return [];
 
   const email = user.email.trim().toLowerCase();
@@ -565,7 +575,7 @@ export async function revokeOrganizationInvite(inviteId) {
 export async function removeOrganizationMember(userId) {
   const org = await getOrganization();
   if (!org) throw new Error('No organization');
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (user?.id === userId) throw new Error('You cannot remove yourself');
   const { error } = await supabase
     .from('organization_members')
@@ -579,7 +589,7 @@ export async function updateOrganizationMemberRole(userId, role, { currentRole }
   const org = await getOrganization();
   if (!org) throw new Error('No organization');
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await currentUser();
   if (!user) throw new Error('Not authenticated');
 
   const membership = await getMembershipForUser();

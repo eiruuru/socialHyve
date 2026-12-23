@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { AppPage, BandTabs, PageBand } from '@/components/shell/AppPage';
@@ -15,9 +14,7 @@ import { useClient } from '@/lib/clientContext';
 import { canApprovePosts } from '@/lib/clientRoles';
 import { useMembership } from '@/lib/membershipContext';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
-import { listPosts } from '@/lib/posts';
-import { useAllPosts } from '@/lib/useAllPosts';
-import { useLivePosts } from '@/lib/useLivePosts';
+import { useShownPosts } from '@/lib/useShownPosts';
 
 const EMPTY = {
   draft: 'No drafts.',
@@ -39,7 +36,13 @@ const HINT = {
 
 export default function QueuePage() {
   useDocumentMeta({ title: 'Approval board', description: PAGE_DESCRIPTIONS.queue });
-  const { activeClient, clients } = useClient();
+  const { activeClient, showAll } = useClient();
+  // Another client is another board: its own step, nothing selected, no open dialog.
+  return <Board key={showAll ? 'all' : activeClient?.id} />;
+}
+
+function Board() {
+  const { activeClient, clients, showAll, setActiveClient, showAllClients } = useClient();
   const membership = useMembership();
   const actions = usePostActions();
   const [params, setParams] = useSearchParams();
@@ -47,21 +50,10 @@ export default function QueuePage() {
   const [approving, setApproving] = useState(false);
   const [sharing, setSharing] = useState(null);
 
-  const clientId = activeClient?.id ?? membership.clientMemberships?.[0]?.clientId;
   const canSeeAll = clients.length > 1;
-  const showAll = canSeeAll && params.get('scope') !== 'one';
   const canApprove = canApprovePosts(membership);
   const canEdit = membership.isOrgTeam && !membership.isClientOnly;
-
-  const clientPosts = useQuery({
-    queryKey: ['posts', clientId],
-    queryFn: () => listPosts({ clientId }),
-    enabled: !!clientId && !showAll,
-    refetchInterval: 30000,
-  });
-  const allPosts = useAllPosts({ enabled: showAll });
-  const { data: posts = [], isLoading } = showAll ? allPosts : clientPosts;
-  useLivePosts(clientId, { enabled: !!clientId, showStatusToasts: true });
+  const { posts, isLoading, clientId } = useShownPosts();
 
   const groups = useMemo(() => {
     const byStage = groupByStage(posts);
@@ -120,7 +112,7 @@ export default function QueuePage() {
   return (
     <AppPage>
       <PageBand
-        title="Approval board"
+        title={showAll || !canSeeAll ? 'Approval board' : `Approval board for ${activeClient?.name}`}
         subtitle={groups.review.length ? `${groups.review.length} ${groups.review.length === 1 ? 'post is' : 'posts are'} waiting for a yes.` : 'Nothing is waiting for a yes.'}
         actions={(
           <>
@@ -139,7 +131,7 @@ export default function QueuePage() {
               label="Which clients"
               tabs={[{ id: 'all', label: 'All clients' }, { id: 'one', label: activeClient?.name || 'This client' }]}
               value={showAll ? 'all' : 'one'}
-              onChange={(id) => update({ scope: id === 'one' ? 'one' : null })}
+              onChange={(id) => { if (id === 'all') showAllClients(); else setActiveClient(activeClient); }}
             />
           ) : null}
           <StagePath stages={stages} groups={groups} value={stage} onChange={(id) => update({ tab: id })} />

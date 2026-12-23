@@ -13,7 +13,6 @@ import { HexAvatar } from '@/components/brand/HexAvatar';
 import { Button } from '@/components/ui/button';
 import { Menu, menuItemClass } from '@/components/shell/Menu';
 import { QuickSearch } from '@/components/shell/QuickSearch';
-import { useNavigateOnClientSwitch } from '@/app/useNavigateOnClientSwitch';
 import { cn } from '@/lib/utils';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { HeaderClientSwitcher } from '@/components/HeaderClientSwitcher';
@@ -108,7 +107,6 @@ export function AppLayout() {
   const location = useLocation();
   const isPhone = useDeviceTier() === DEVICE_TIERS.MOBILE;
   const standalone = useStandaloneDisplay();
-  useNavigateOnClientSwitch();
 
   const { data: profile } = useQuery({
     queryKey: ['profile', user?.id],

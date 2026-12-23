@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { currentUser } from './session';
 
 let _cachedWorkspace = null;
 let _fetchPromise = null;
@@ -13,7 +14,7 @@ export async function getWorkspace() {
   if (_fetchPromise) return _fetchPromise;
 
   _fetchPromise = (async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await currentUser();
     if (!user) return null;
 
     const { data: existingRows } = await supabase

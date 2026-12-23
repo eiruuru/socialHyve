@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { useAuth } from './AuthContext';
 import { supabase } from './supabase';
 import { bootstrapPlatformAdmin } from './admin';
+import { readStart, writeStart } from './startCache';
 import {
   canUseCanva as planCanUseCanva,
   canUseClientMembers as planCanUseClientMembers,
@@ -93,97 +95,83 @@ function deriveCapabilities(orgRole, clientMemberships, billing = {}) {
   };
 }
 
-export function MembershipProvider({ children }) {
-  const [membership, setMembership] = useState(() => deriveCapabilities(null, []));
-  const [loading, setLoading] = useState(true);
+const PLAN_COLUMNS = 'id, plan, subscription_status, subscription_current_period_end';
 
-  const refresh = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setMembership(deriveCapabilities(null, []));
-      setLoading(false);
-      return;
-    }
-
-    const [{ data: orgMembers }, { data: ownedOrgs }, { data: clientMembers }] = await Promise.all([
-      supabase
-        .from('organization_members')
-        .select('role, organization_id')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('organizations')
-        .select('id')
-        .eq('owner_id', user.id)
-        .order('created_at', { ascending: true })
-        .limit(1),
-      supabase
-        .from('client_members')
-        .select('client_id, role, clients(id, name)')
-        .eq('user_id', user.id),
-    ]);
-
-    let orgRole = orgMembers?.find((m) => m.role === 'owner')?.role
-      || orgMembers?.[0]?.role
-      || null;
-    let organizationId = orgMembers?.find((m) => m.role === 'owner')?.organization_id
-      || orgMembers?.[0]?.organization_id
-      || null;
-
-    if (!orgRole && ownedOrgs?.length) {
-      orgRole = 'owner';
-      organizationId = ownedOrgs[0].id;
-    }
-
-    let billing = { organizationId, isPlatformAdmin: false };
-    if (organizationId) {
-      const { data: orgBilling } = await supabase
-        .from('organizations')
-        .select('id, plan, subscription_status, subscription_current_period_end')
-        .eq('id', organizationId)
-        .maybeSingle();
-      if (orgBilling) {
-        billing = {
-          organizationId: orgBilling.id,
-          plan: orgBilling.plan,
-          subscription_status: orgBilling.subscription_status,
-          subscription_current_period_end: orgBilling.subscription_current_period_end,
-          isPlatformAdmin: false,
-        };
-      }
-    }
-
-    try {
-      await bootstrapPlatformAdmin();
-    } catch {
-      // ignore bootstrap errors
-    }
-
-    const { data: adminRow } = await supabase
+async function loadMembership(userId) {
+  const [{ data: orgMembers, error }, { data: ownedOrgs }, { data: clientMembers }, { data: adminRow }] = await Promise.all([
+    supabase
+      .from('organization_members')
+      .select(`role, organization_id, organizations(${PLAN_COLUMNS})`)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('organizations')
+      .select(PLAN_COLUMNS)
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: true })
+      .limit(1),
+    supabase
+      .from('client_members')
+      .select('client_id, role, clients(id, name)')
+      .eq('user_id', userId),
+    supabase
       .from('platform_admins')
       .select('user_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ]);
+  if (error) throw error;
 
-    billing.isPlatformAdmin = !!adminRow;
+  const member = orgMembers?.find((row) => row.role === 'owner') || orgMembers?.[0];
+  const org = member ? member.organizations : ownedOrgs?.[0];
+  return {
+    orgRole: member?.role || (org ? 'owner' : null),
+    clientMemberships: (clientMembers || []).map((row) => ({
+      clientId: row.client_id,
+      role: row.role,
+      name: row.clients?.name,
+    })),
+    billing: {
+      ...org,
+      organizationId: org?.id ?? member?.organization_id ?? null,
+      isPlatformAdmin: !!adminRow,
+    },
+  };
+}
 
-    const clientMemberships = (clientMembers || []).map((m) => ({
-      clientId: m.client_id,
-      role: m.role,
-      name: m.clients?.name,
-    }));
+const NOBODY = { orgRole: null, clientMemberships: [], billing: {} };
 
-    setMembership(deriveCapabilities(orgRole, clientMemberships, billing));
+export function MembershipProvider({ children }) {
+  const userId = useAuth().user?.id;
+  const [facts, setFacts] = useState(() => readStart('membership', userId));
+  const [loading, setLoading] = useState(!facts);
+
+  const refresh = useCallback(async () => {
+    const next = userId ? await loadMembership(userId) : NOBODY;
+    setFacts(next);
     setLoading(false);
-  }, []);
+    writeStart('membership', userId, next);
+    return next;
+  }, [userId]);
 
   useEffect(() => {
-    refresh().catch(console.error);
+    refresh()
+      .then(async (found) => {
+        // A new platform owner gets their rights on the first visit. Nobody waits for this.
+        if (found.billing.isPlatformAdmin) return;
+        const result = await bootstrapPlatformAdmin().catch(() => null);
+        if (result?.isPlatformAdmin) await refresh();
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ ...membership, loading, refreshMembership: refresh }),
-    [membership, loading, refresh],
+    () => {
+      const { orgRole, clientMemberships, billing } = facts || NOBODY;
+      return { ...deriveCapabilities(orgRole, clientMemberships, billing), loading, refreshMembership: refresh };
+    },
+    [facts, loading, refresh],
   );
 
   return (

@@ -23,7 +23,13 @@ import {
 import { dismissNotificationKeys, getDismissedNotificationKeys } from './dismissedNotifications';
 import { DEFAULT_IN_APP_PREFS } from './notificationTypes';
 
-const INVITE_POLL_MS = 20000;
+export const INVITE_POLL_MS = 2 * 60_000;
+
+/** My open client invites. The bell and the invite pop-up share this one check. */
+export const myClientInvitesQuery = (userId) => ({
+  queryKey: ['notifications', 'my-client-invites', userId],
+  queryFn: listMyPendingClientInvites,
+});
 
 function buildClientInviteItem(invite, readKeys, profile) {
   if (!isInAppEnabled(profile, 'client_invite')) return null;
@@ -81,9 +87,9 @@ function buildReviewItem(post, clientName, readKeys, profile) {
   });
 }
 
-async function fetchDerivedNotifications(membership, profile) {
+async function fetchDerivedNotifications(queryClient, userId, membership, profile) {
   const [clientInvites, orgInvites, readKeys] = await Promise.all([
-    listMyPendingClientInvites(),
+    queryClient.fetchQuery(myClientInvitesQuery(userId)),
     listMyPendingOrganizationInvites(),
     listDerivedReadKeys(),
   ]);
@@ -140,7 +146,7 @@ export function useNotifications(profile) {
 
   const derivedQuery = useQuery({
     queryKey: ['notifications', 'derived', user?.id, membership.clientMemberships],
-    queryFn: () => fetchDerivedNotifications(membership, profile),
+    queryFn: () => fetchDerivedNotifications(queryClient, user.id, membership, profile),
     enabled: !!user?.id && inAppEnabled,
     refetchInterval: INVITE_POLL_MS,
   });
@@ -213,10 +219,10 @@ export function useNotifications(profile) {
     [items],
   );
 
-  const readKeys = derivedQuery.data?.readKeys || new Set();
+  const readKeys = derivedQuery.data?.readKeys;
 
   const isInviteRead = useCallback(
-    (key) => readKeys.has(key),
+    (key) => !!readKeys?.has(key),
     [readKeys],
   );
 

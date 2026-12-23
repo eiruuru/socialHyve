@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { listAdminOrganizations } from '@/lib/admin';
 import { getPlanLabel } from '@/lib/plans';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ export default function AdminOrganizationsPage() {
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <div className="overflow-x-auto rounded-hyve-lg border border-neutral-200">
+        <SideScroll hint="More columns this way" className="rounded-hyve-lg border border-neutral-200">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <thead className="bg-paper-alt text-xs text-neutral-500">
               <tr>
@@ -49,7 +50,7 @@ export default function AdminOrganizationsPage() {
           {!organizations.length ? (
             <p className="p-4 text-sm text-muted-foreground">No organizations found.</p>
           ) : null}
-        </div>
+        </SideScroll>
       )}
     </div>
   );

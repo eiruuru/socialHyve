@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { useClient } from '@/lib/clientContext';
 import { movePost, reschedulePostToDay } from '@/lib/posts';
 import { isPastCalendarDay, isScheduleInPast, zonedLocalToUtc } from '@/lib/scheduleTime';
@@ -108,8 +109,8 @@ export function ContentCalendar({ posts = [], readOnly = false, view, date, clie
           onReschedule={setRescheduling}
         />
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-neutral-200 bg-white">
-          <div className="min-w-[760px]">
+        <SideScroll hint="More days this way" aria-label="Calendar" className="rounded-[20px] border border-neutral-200 bg-white">
+          <div className="min-w-[760px] md:min-w-0">
             <div className="grid grid-cols-7 border-b border-neutral-200">
               {days.slice(0, 7).map((day) => (
                 <p key={day.toISOString()} className="px-3 py-2.5 text-sm font-semibold text-neutral-500">{format(day, 'EEE')}</p>
@@ -132,7 +133,7 @@ export function ContentCalendar({ posts = [], readOnly = false, view, date, clie
               ))}
             </div>
           </div>
-        </div>
+        </SideScroll>
       )}
 
       {undated.length ? (

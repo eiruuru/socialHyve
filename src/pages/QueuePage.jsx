@@ -7,19 +7,17 @@ import { AppPage, BandTabs, PageBand } from '@/components/shell/AppPage';
 import { Button } from '@/components/ui/button';
 import { ShareReviewDialog } from '@/features/review/ShareReviewDialog';
 import { BoardCard } from '@/features/queue/BoardCard';
+import { StagePath } from '@/features/queue/StagePath';
 import { buildPostNavSearch } from '@/features/posts/postNavUtils';
 import { BOARD_STAGES, STAGES, groupByStage } from '@/features/posts/postStage';
-import { StageDot } from '@/features/posts/StageChip';
 import { usePostActions } from '@/features/posts/usePostActions';
 import { useClient } from '@/lib/clientContext';
 import { canApprovePosts } from '@/lib/clientRoles';
-import { DEVICE_TIERS, useDeviceTier } from '@/lib/deviceTier';
 import { useMembership } from '@/lib/membershipContext';
 import { PAGE_DESCRIPTIONS } from '@/lib/pageMeta';
 import { listPosts } from '@/lib/posts';
 import { useAllPosts } from '@/lib/useAllPosts';
 import { useLivePosts } from '@/lib/useLivePosts';
-import { cn } from '@/lib/utils';
 
 const EMPTY = {
   draft: 'No drafts.',
@@ -30,9 +28,17 @@ const EMPTY = {
   published: 'Nothing published yet.',
 };
 
+const HINT = {
+  draft: 'Still being written.',
+  review: 'Waiting for a yes.',
+  changes: 'Somebody asked for a fix.',
+  approved: 'Good to go, but without a set time.',
+  scheduled: 'These go out by themselves.',
+  published: 'Already out, newest first.',
+};
+
 export default function QueuePage() {
   useDocumentMeta({ title: 'Approval board', description: PAGE_DESCRIPTIONS.queue });
-  const isPhone = useDeviceTier() === DEVICE_TIERS.MOBILE;
   const { activeClient, clients } = useClient();
   const membership = useMembership();
   const actions = usePostActions();
@@ -64,10 +70,15 @@ export default function QueuePage() {
   }, [posts]);
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
 
-  const stages = canEdit ? BOARD_STAGES : BOARD_STAGES.filter((stage) => stage !== 'draft');
+  const stages = [...(canEdit ? BOARD_STAGES : BOARD_STAGES.filter((name) => name !== 'draft')), 'published'];
+  // Open on the reviews, or on the first step with posts. It stays there when the last one is approved.
+  const [firstStage, setFirstStage] = useState(null);
+  if (!isLoading && !firstStage) {
+    setFirstStage(groups.review.length ? 'review' : stages.find((name) => groups[name].length) || 'review');
+  }
   const requested = params.get('tab');
-  const showPublished = requested === 'published';
-  const phoneStage = [...stages, 'published'].includes(requested) ? requested : 'review';
+  const stage = stages.includes(requested) ? requested : firstStage || 'review';
+  const shown = groups[stage];
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -87,27 +98,24 @@ export default function QueuePage() {
     setApproving(false);
   };
 
-  const renderCard = (post, stage) => (
+  const canSelect = stage === 'review' && (canApprove || canEdit);
+
+  const renderCard = (post, cardStage) => (
     <BoardCard
       key={post.id}
       post={post}
-      stage={stage}
+      stage={cardStage}
       clientName={clientNames.get(post.client_id)}
-      navSearch={buildPostNavSearch({ nav: 'queue', tab: stage })}
+      navSearch={buildPostNavSearch({ nav: 'queue', tab: cardStage })}
       canApprove={canApprove}
       canEdit={canEdit}
       actions={actions}
       selected={selected.includes(post.id)}
-      onSelect={stage === 'review' && (canApprove || canEdit) ? () => setSelected((current) => (
+      onSelect={cardStage === 'review' && canSelect ? () => setSelected((current) => (
         current.includes(post.id) ? current.filter((id) => id !== post.id) : [...current, post.id]
       )) : undefined}
     />
   );
-
-  const tabs = isPhone
-    ? [...stages, 'published'].map((stage) => ({ id: stage, label: STAGES[stage].label, count: stage === 'published' ? 0 : groups[stage].length }))
-    : [{ id: 'board', label: 'In progress' }, { id: 'published', label: 'Published' }];
-  const gridStage = isPhone ? phoneStage : showPublished ? 'published' : null;
 
   return (
     <AppPage>
@@ -125,13 +133,7 @@ export default function QueuePage() {
           </>
         )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <BandTabs
-            label="Which posts"
-            tabs={tabs}
-            value={isPhone ? phoneStage : showPublished ? 'published' : 'board'}
-            onChange={(id) => update({ tab: id === 'board' ? null : id })}
-          />
+        <div className="space-y-4">
           {canSeeAll ? (
             <BandTabs
               label="Which clients"
@@ -140,6 +142,7 @@ export default function QueuePage() {
               onChange={(id) => update({ scope: id === 'one' ? 'one' : null })}
             />
           ) : null}
+          <StagePath stages={stages} groups={groups} value={stage} onChange={(id) => update({ tab: id })} />
         </div>
       </PageBand>
 
@@ -152,30 +155,21 @@ export default function QueuePage() {
         </section>
       ) : null}
 
-      {isLoading ? <div className="h-96 rounded-[20px] bg-neutral-100" aria-label="Loading the board" /> : gridStage ? (
-        groups[gridStage].length ? (
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">{groups[gridStage].map((post) => renderCard(post, gridStage))}</div>
-        ) : <EmptyHiveState title={EMPTY[gridStage]} />
-      ) : (
-        <div className="-mx-6 overflow-x-auto px-6 pb-2 xl:-mx-8 xl:px-8">
-          <div className={cn('grid items-start gap-3', stages.length === 5 ? 'min-w-[1120px] grid-cols-5' : 'min-w-[900px] grid-cols-4')}>
-            {stages.map((stage) => (
-              <section key={stage} className="rounded-[20px] bg-neutral-100 p-2.5" aria-label={STAGES[stage].label}>
-                <h2 className="flex items-center gap-2 px-1.5 pb-2.5 pt-1 text-sm font-semibold">
-                  <StageDot stage={stage} />
-                  {STAGES[stage].label}
-                  <span className="ml-auto font-mono text-xs font-medium text-neutral-500">{groups[stage].length}</span>
-                </h2>
-                <div className="space-y-2.5">
-                  {groups[stage].length ? groups[stage].map((post) => renderCard(post, stage)) : (
-                    <p className="px-1.5 pb-3 text-sm text-neutral-500">{EMPTY[stage]}</p>
-                  )}
-                </div>
-              </section>
-            ))}
+      {isLoading ? <div className="h-96 rounded-[20px] bg-neutral-100" aria-label="Loading the board" /> : shown.length ? (
+        <section aria-labelledby="stage-title">
+          <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+            <h2 id="stage-title" className="font-display text-xl font-semibold">
+              {STAGES[stage].label} <span className="font-sans text-base font-normal text-neutral-600">{HINT[stage]}</span>
+            </h2>
+            {canSelect && shown.length > 1 ? (
+              <Button variant="ghost" onClick={() => setSelected(chosen.length === shown.length ? [] : shown.map((post) => post.id))}>
+                {chosen.length === shown.length ? 'Select none' : 'Select all'}
+              </Button>
+            ) : null}
           </div>
-        </div>
-      )}
+          <div className="grid gap-4 lg:grid-cols-2 min-[1800px]:grid-cols-3">{shown.map((post) => renderCard(post, stage))}</div>
+        </section>
+      ) : <EmptyHiveState title={EMPTY[stage]} />}
     </AppPage>
   );
 }

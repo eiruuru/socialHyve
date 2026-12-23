@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { AppPage, PageBand } from '@/components/shell/AppPage';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { ClientCanva } from '@/features/clients/ClientCanva';
@@ -27,16 +28,18 @@ import { useWorkspace } from '@/lib/WorkspaceContext';
 function ComingUp({ posts }) {
   if (!posts.length) return <p className="text-white/75">Nothing is planned yet.</p>;
   return (
-    <ul className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:-mx-8 md:px-8">
-      {posts.map((post) => (
-        <li key={post.id} className="w-28 shrink-0 md:w-32">
-          <Link to={`/app/posts/${post.id}`} aria-label={postTitle(post)} className="block overflow-hidden rounded-[14px] transition-opacity duration-150 hover:opacity-90">
-            <PostImage post={post} className="aspect-square w-full" />
-          </Link>
-          <p className="mt-1.5 truncate text-sm text-white/75">{format(new Date(post.scheduled_at), 'EEE d MMM')}</p>
-        </li>
-      ))}
-    </ul>
+    <SideScroll hint="More posts this way" wrapperClassName="-mx-5 max-w-none md:-mx-8" className="px-5 md:px-8">
+      <ul className="flex w-max gap-2">
+        {posts.map((post) => (
+          <li key={post.id} className="w-28 shrink-0 md:w-32">
+            <Link to={`/app/posts/${post.id}`} aria-label={postTitle(post)} className="block overflow-hidden rounded-[14px] transition-opacity duration-150 hover:opacity-90">
+              <PostImage post={post} className="aspect-square w-full" />
+            </Link>
+            <p className="mt-1.5 truncate text-sm text-white/75">{format(new Date(post.scheduled_at), 'EEE d MMM')}</p>
+          </li>
+        ))}
+      </ul>
+    </SideScroll>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { cn } from '@/lib/utils';
 import { artUrl, VOICES } from './sampleBrands';
 
@@ -8,7 +9,7 @@ export function VoicePicker() {
   const brand = VOICES[index];
   return (
     <div>
-      <div role="group" aria-label="Pick a client" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <SideScroll role="group" aria-label="Pick a client" wrapperClassName="-mx-4 max-w-none md:mx-0" className="flex gap-2 px-4 md:px-0">
         {VOICES.map((item, position) => (
           <button
             key={item.name}
@@ -21,7 +22,7 @@ export function VoicePicker() {
             {item.name}
           </button>
         ))}
-      </div>
+      </SideScroll>
       <div key={brand.name} aria-live="polite" className="mt-6 grid animate-page-in gap-4 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-6">
         <div className="rounded-[20px] border border-white/20 p-6">
           <p className="text-sm text-white/75">What you wrote down once</p>

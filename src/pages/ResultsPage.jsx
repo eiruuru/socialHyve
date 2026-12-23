@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useDocumentMeta } from '@/components/DocumentMeta';
 import { EmptyHiveState } from '@/components/EmptyHiveState';
 import { AppPage, PageBand } from '@/components/shell/AppPage';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { Button } from '@/components/ui/button';
 import { BestPost } from '@/features/results/BestPost';
 import { MonthInWords } from '@/features/results/MonthInWords';
@@ -88,11 +89,11 @@ function ClientResults({ client }) {
           ) : null}
           {best && posts.length > 1 ? <BestPost post={best} timeZone={timeZone} /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div role="group" aria-label="Sort by" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-neutral-100 p-1">
+            <SideScroll role="group" aria-label="Sort by" className="flex gap-1 rounded-full bg-neutral-100 p-1">
               {SORTS.map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)} className={cn('h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors duration-150 md:h-9', sort === id ? 'bg-ink text-white' : 'hover:bg-neutral-200')}>{label}</button>
               ))}
-            </div>
+            </SideScroll>
             <Button variant="ghost" onClick={() => latest.refetch()} disabled={latest.isFetching}>
               <RefreshCw className="h-4 w-4" aria-hidden /> {latest.isFetching ? 'Getting the latest numbers…' : 'Get the latest numbers'}
             </Button>

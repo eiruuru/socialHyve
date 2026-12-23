@@ -1,6 +1,7 @@
 import { addDays, format, isSameDay, isToday, startOfDay } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { PostImage } from '@/features/posts/PostImage';
 import { StageDot } from '@/features/posts/StageChip';
 import { STAGES, getPostStage, postTime, postTitle } from '@/features/posts/postStage';
@@ -35,7 +36,7 @@ export function WeekStrip({ posts, clientNames, canCreate }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
 
   return (
-    <div className="no-scrollbar -mx-5 snap-x snap-mandatory scroll-px-5 md:scroll-px-8 overflow-x-auto px-5 md:-mx-8 md:px-8">
+    <SideScroll hint="More days this way" wrapperClassName="-mx-5 max-w-none md:-mx-8" className="snap-x snap-mandatory scroll-px-5 px-5 md:scroll-px-8 md:px-8">
       <ol className="grid min-w-[920px] grid-cols-7 gap-3">
         {days.map((day) => {
           const dayPosts = posts.filter((post) => postTime(post) && isSameDay(new Date(postTime(post)), day));
@@ -67,6 +68,6 @@ export function WeekStrip({ posts, clientNames, canCreate }) {
           );
         })}
       </ol>
-    </div>
+    </SideScroll>
   );
 }

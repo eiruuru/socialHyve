@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { HexAvatar } from '@/components/brand/HexAvatar';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { cn } from '@/lib/utils';
 import { artUrl, HERO_WEEK } from './sampleBrands';
 
@@ -37,7 +38,7 @@ export function HeroPlanner() {
         <p className="flex items-center gap-2.5 font-display text-lg font-semibold"><HexAvatar name="Tidal Coffee" size={34} /> Tidal Coffee</p>
         <p className="text-sm text-white/75">5 to 9 January</p>
       </div>
-      <div className="no-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <SideScroll wrapperClassName="-mx-4 max-w-none md:mx-0" className="px-4 md:px-0">
         <ul className="grid min-w-[620px] grid-cols-5 gap-2 text-ink md:min-w-0 lg:gap-3" aria-label="A week of planned posts">
           {HERO_WEEK.map((post) => (
             <li key={post.id}>
@@ -46,7 +47,7 @@ export function HeroPlanner() {
             </li>
           ))}
         </ul>
-      </div>
+      </SideScroll>
       <p className="mt-5 hidden max-w-md text-white/75 lg:block">
         {next ? 'You are looking at your calendar. The phone is your client\'s. Approve a post there and watch it change here.' : 'That is a whole week signed off, and nobody had to log in.'}
       </p>

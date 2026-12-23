@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { cn } from '@/lib/utils';
 
 /** Page wrapper: same rhythm and entrance on every app screen. */
@@ -34,7 +35,7 @@ export function BandTabs({ tabs, value, onChange, label, className }) {
   }, [value]);
 
   return (
-    <div ref={scrollRef} className={cn('no-scrollbar relative max-w-full overflow-x-auto', className)}>
+    <SideScroll scrollRef={scrollRef} wrapperClassName={className}>
       <div role="group" aria-label={label} className="inline-flex gap-1 rounded-full bg-white/10 p-1">
         {tabs.map((tab) => {
           const active = tab.id === value;
@@ -57,6 +58,6 @@ export function BandTabs({ tabs, value, onChange, label, className }) {
           );
         })}
       </div>
-    </div>
+    </SideScroll>
   );
 }

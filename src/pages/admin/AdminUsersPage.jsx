@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { listAdminUsers } from '@/lib/admin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -104,7 +105,7 @@ export default function AdminUsersPage() {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-hyve-lg border border-neutral-200">
+          <SideScroll hint="More columns this way" className="rounded-hyve-lg border border-neutral-200">
             <table className="w-full min-w-[52rem] text-left text-sm">
               <thead className="bg-paper-alt text-xs text-neutral-500">
                 <tr>
@@ -162,7 +163,7 @@ export default function AdminUsersPage() {
             {!users.length ? (
               <p className="p-4 text-sm text-muted-foreground">No users found.</p>
             ) : null}
-          </div>
+          </SideScroll>
 
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>

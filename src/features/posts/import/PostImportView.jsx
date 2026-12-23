@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { useClient } from '@/lib/clientContext';
 import { useMembership } from '@/lib/membershipContext';
 import { createPost } from '@/lib/posts';
@@ -415,7 +416,7 @@ export function PostImportView() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="overflow-x-auto rounded-hyve-sm border">
+            <SideScroll hint="More columns this way" className="rounded-hyve-sm border">
               <table className="min-w-full text-sm">
                 <thead className="bg-neutral-50 text-left text-xs text-muted-foreground">
                   <tr>
@@ -470,7 +471,7 @@ export function PostImportView() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </SideScroll>
           </CardContent>
         </Card>
       )}

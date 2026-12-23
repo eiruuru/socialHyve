@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { Input } from '@/components/ui/input';
 import { Questions } from '@/features/marketing/Questions';
 import { SUPPORT_EMAIL } from '@/lib/plans';
@@ -24,10 +25,12 @@ export function HelpTopics() {
     <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
       <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <Input type="search" aria-label="Search help" placeholder="Search help" value={search} onChange={(event) => setSearch(event.target.value)} className="h-12 text-base md:h-12" />
-        <nav aria-label="Help topics" className="no-scrollbar -mx-4 mt-3 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:block lg:px-0">
-          {topics.map((topic) => (
-            <a key={topic.id} href={`#${topic.id}`} className="flex min-h-11 shrink-0 items-center rounded-full bg-neutral-100 px-4 font-semibold transition-colors duration-150 hover:bg-neutral-200 lg:bg-transparent lg:px-3">{topic.title}</a>
-          ))}
+        <nav aria-label="Help topics" className="mt-3">
+          <SideScroll wrapperClassName="-mx-4 max-w-none lg:mx-0" className="flex gap-1 px-4 lg:block lg:px-0">
+            {topics.map((topic) => (
+              <a key={topic.id} href={`#${topic.id}`} className="flex min-h-11 shrink-0 items-center rounded-full bg-neutral-100 px-4 font-semibold transition-colors duration-150 hover:bg-neutral-200 lg:bg-transparent lg:px-3">{topic.title}</a>
+            ))}
+          </SideScroll>
         </nav>
       </div>
       <div className="min-w-0 space-y-14">

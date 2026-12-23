@@ -1,5 +1,6 @@
 import { AppPage, PageBand } from '@/components/shell/AppPage';
 import { NavLink, Outlet } from 'react-router-dom';
+import { SideScroll } from '@/components/shell/SideScroll';
 import { cn } from '@/lib/utils';
 
 const ADMIN_LINKS = [
@@ -13,21 +14,23 @@ export function AdminLayout() {
   return (
     <AppPage>
       <PageBand title="Admin" subtitle="People, waitlist, organizations and plans.">
-        <nav className="no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-white/10 p-1" aria-label="Admin pages">
-          {ADMIN_LINKS.map(({ to, label, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) => cn(
-                'inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors md:h-9',
-                isActive ? 'bg-honey text-ink' : 'text-white/80 hover:bg-white/10 hover:text-white',
-              )}
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <SideScroll>
+          <nav className="inline-flex gap-1 rounded-full bg-white/10 p-1" aria-label="Admin pages">
+            {ADMIN_LINKS.map(({ to, label, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) => cn(
+                  'inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors md:h-9',
+                  isActive ? 'bg-honey text-ink' : 'text-white/80 hover:bg-white/10 hover:text-white',
+                )}
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </SideScroll>
       </PageBand>
 
       <Outlet />

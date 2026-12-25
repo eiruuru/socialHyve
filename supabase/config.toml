@@ -95,3 +95,7 @@ verify_jwt = false
 
 [functions.report-by-token]
 verify_jwt = false
+
+# Checks a signature shared with HyveHQ instead of a sign-in.
+[functions.hyvehq-link]
+verify_jwt = false

@@ -1,4 +1,4 @@
-/* global TextEncoder, crypto */
+/* global TextEncoder */
 const enc = new TextEncoder();
 /** True when HyveHQ signed this exact text within the last 5 minutes. */
 export async function signedByHyveHQ({ secret, time, sign, text, now = Date.now() }) {
